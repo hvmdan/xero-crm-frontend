@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { emailApi, EMAIL_STATUSES, type EmailMessage } from '@/lib/api/communications';
-import { contactsApi } from '@/lib/api/customers';
+import { contactsApi, customersApi } from '@/lib/api/customers';
 import { toMessage } from '@/lib/api/client';
 import { formatDate } from '@/lib/utils';
 
@@ -32,6 +32,7 @@ const schema = z.object({
   subject: z.string().trim().min(1, 'Subject is required.').max(300),
   body: z.string().trim().min(1, 'Message body is required.'),
   templateSlug: z.string().optional(),
+  customerId: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -61,10 +62,15 @@ export function EmailPage() {
     queryFn: () => contactsApi.listContacts({ limit: 100 }),
     enabled: composeOpen && hasPermission('contacts:read'),
   });
+  const customers = useQuery({
+    queryKey: ['customers', 'options'],
+    queryFn: () => customersApi.list({ limit: 100 }),
+    enabled: composeOpen && hasPermission('customers:read'),
+  });
 
   const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { to: '', subject: '', body: '', templateSlug: '' },
+    defaultValues: { to: '', subject: '', body: '', templateSlug: '', customerId: '' },
   });
 
   const items = useMemo(() => {
@@ -77,7 +83,7 @@ export function EmailPage() {
   }, [messages.data, search, status]);
 
   const openCompose = () => {
-    reset({ to: '', subject: '', body: '', templateSlug: '' });
+    reset({ to: '', subject: '', body: '', templateSlug: '', customerId: '' });
     setComposeOpen(true);
   };
 
@@ -91,6 +97,7 @@ export function EmailPage() {
         subject: template?.subject ?? values.subject,
         html: `<p>${values.body.replace(/\n/g, '<br/>')}</p>`,
         templateSlug: values.templateSlug || undefined,
+        customerId: values.customerId || undefined,
       });
       toast.info(
         result.data.status === 'QUEUED'
@@ -186,6 +193,17 @@ export function EmailPage() {
                     label: `${item.firstName} ${item.lastName ?? ''} · ${item.email}`,
                   }))}
                   placeholder="Or choose a contact"
+                />
+              ) : null}
+              {customers.data?.data.length ? (
+                <SelectField
+                  value={watch('customerId') ?? ''}
+                  onChange={(value) => setValue('customerId', value)}
+                  options={customers.data.data.map((item) => ({
+                    value: item.id,
+                    label: item.companyName || `${item.firstName} ${item.lastName ?? ''}`.trim(),
+                  }))}
+                  placeholder="Link to a customer (optional)"
                 />
               ) : null}
             </div>

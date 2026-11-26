@@ -357,3 +357,89 @@ Backend: `package.json`, `package-lock.json`, `docker-compose.yml`, `prisma/seed
 - **Build-ready:** YES — clean audit, both projects build, 173 unit tests, E2E and all live/static checks pass.
 - **Demo-ready:** YES for local disposable data — 261 live checks plus 5 queue/reliability and 22 static config checks pass.
 - **Production-ready:** NO — Docker runtime and Redis 6.2+ are unverified, real external providers are untested, several security hardening items remain open, and there is no deployment pipeline or production-equivalent validation.
+
+## Phase T — security closure and core CRM gap assessment
+
+Stable checkpoints preserved: backend `5598566` → `d8ac4ba`, frontend `bc519ac` → `bbd6609`. Both were clean at the start of Phase T. Only disposable local data was used; no production service, remote, push, publish or deploy was involved.
+
+### A. Security
+
+| Vulnerability investigated | Result |
+|---|---|
+| Webhook secrets in plaintext at rest | **Fixed**: secrets are now AES-256-GCM sealed (`enc:v1:` envelope); plaintext returned once on create; legacy plaintext rows still verify. No schema migration needed. |
+| Inbound webhook replay | **Fixed (opt-in)**: `x-webhook-id` + `x-webhook-timestamp` both required when used, five-minute window, Redis `SET NX EX 300` dedupe per tenant/event/id, and the signature covers `<timestamp>.<id>.<raw body>`. Legacy body-only senders still work. |
+| Webhook SSRF | **Fixed**: URL validation rejects private/loopback/link-local/reserved IP literals and hostnames resolving there (unless `WEBHOOK_ALLOW_PRIVATE_HOSTS=true` for local smoke tests); delivery resolves DNS at connect time, pins a validated address, uses a 10 s timeout and never follows redirects. Full protection requires no new dependency. |
+| Redirect handling | **Fixed**: 3xx responses are treated as delivery failures. |
+| Webhook signature / tenant isolation | Verified: HMAC-SHA256 with constant-time compare, raw body preserved, secrets loaded only from the caller's tenant, tenant-scoped delivery lookups. CORS now allows the replay/signature headers. |
+| Duplicate delivery / retry race | Partially mitigated by stale-job guards, retry budget reset and enqueue-failure persistence. A general idempotency key for domain events and an in-flight retry token remain **open** (not a confirmed exploit). |
+| WhatsApp tenant credentials | **Fixed**: outbound send prefers the tenant's active, encrypted `WHATSAPP_CLOUD` integration credentials with a global-env fallback; credentials are never logged or returned. Cross-tenant use is prevented by the tenant-scoped lookup. |
+| WhatsApp tenant webhook verification | **Fixed**: signature acceptance now includes the resolved tenant's own app secret, with the global secret retained for single-tenant deployments. |
+| WhatsApp manual status endpoint | **Fixed**: `providerMessageId` is optional, so status-only reconciliation no longer fails validation. |
+| In-memory throttling / multi-instance | **Fixed**: `THROTTLE_STORAGE=redis` uses shared Redis counters and fails closed (503) when the store is unavailable; memory remains the explicit default. |
+| Trust proxy | **Fixed**: `TRUST_PROXY` is explicit (default `false`); `true` maps to one hop, otherwise a hop count or proxy/CIDR list. No blind trust. |
+| Redis optional at boot | Retained as an explicit design; health now adds a `/health/live` liveness route and a readiness route that returns 503. Queue-dependent failures are persisted. |
+| Session/API-key revocation | Session and API-key checks verified; logout revocation now runs in one `$transaction`; API-key revocation is tenant-scoped. |
+| API-key privilege escalation | **Fixed**: requested scopes are bounded by the actor's own permissions; `*:*`/`*` requires an ADMIN role. |
+| Prisma constraint leakage | **Fixed**: P2002 returns a generic message; column names are never sent to clients. |
+| File/blob consistency | Metadata-first deletion retained; orphaned blob deletion failures are now logged. |
+| Backup credential handling | **Fixed**: `backup.sh`/`restore.sh` now URL-decode the DB password. |
+| Graceful shutdown | API SIGTERM/SIGINT handler retained; close errors are now logged. Live SIGTERM assertion remains environment-limited on Windows (unit/static coverage exists). |
+
+Dependency audit before and after Phase T: **0 advisories** for both repositories (no dependency changes were needed).
+
+### B. Core CRM assessment (20 modules)
+
+| # | Module | Classification | Evidence / material limitation |
+|---|---|---|---|
+| 1 | Authentication & users | COMPLETE | Real JWT/refresh rotation, sessions, bcrypt, 2FA, recovery codes, user CRUD and RBAC; tokens are memory-only so reload requires re-login. |
+| 2 | Organizations & tenants | PARTIAL | Tenant is auto-created at registration; only a raw JSON settings blob exists, with no consumer or editable name/plan. |
+| 3 | Employees, teams, departments | COMPLETE | Full CRUD, assignments and last-admin protections; `managerId` is unused (optional). |
+| 4 | Roles & permissions | COMPLETE | Canonical catalogue, seeded roles, global guard, privilege-escalation defenses. |
+| 5 | Customers & contacts | COMPLETE | CRUD, filters, tags, assignment and a real combined communication timeline. |
+| 6 | Leads & conversion | COMPLETE | Scoring, qualify/disqualify and an atomic convert transaction; converting an already-converted lead can duplicate a customer (warned in UI). |
+| 7 | Deals & pipelines | COMPLETE | Stage CRUD/reorder, moves with history, win/lose and Kanban. |
+| 8 | Tasks & activities | COMPLETE | CRUD, completion, BullMQ reminders and real timelines. |
+| 9 | Calendar | PARTIAL | Real month/week/day grid derived from task due dates and activity timestamps; no first-class events, times or attendees. |
+| 10 | Notifications | COMPLETE | CRUD, unread cache, preferences API and validated realtime delivery; PUSH fails without a provider and preferences have no dedicated UI. |
+| 11 | Email | PARTIAL | Real queue/templates/status; this phase linked sent mail to customers for history. Local provider is JSON transport and real SMTP delivery is untested. |
+| 12 | WhatsApp | PARTIAL | Real Graph send, signed inbound and history; this phase added tenant credentials and fixed status reconciliation. Real Meta delivery remains untested. |
+| 13 | Files & attachments | COMPLETE | Validated upload, tenant-scoped storage, download and consistent deletion. |
+| 14 | Integrations & webhooks | PARTIAL | Webhook signing, encryption, replay and SSRF protections are real; other provider integrations are a credential vault without adapters. |
+| 15 | Workflows & automation | COMPLETE | Triggers, conditions, schedules, queued executions, six action types and retries. Event bus is in-process only. |
+| 16 | Custom fields & tags | PARTIAL | Backend validation is robust; values are only editable in an admin dialog requiring a pasted record ID, not in record forms. |
+| 17 | Analytics & reports | COMPLETE | Real parameterized SQL aggregations, caching and CSV/XLSX/PDF generation. |
+| 18 | Audit logs | COMPLETE | Tenant-scoped, permission-restricted, filterable append-only log; a few events (tags, email enqueue) are unaudited. |
+| 19 | Organization settings | PARTIAL | Users/roles/teams are real; tenant settings are inert JSON and record visibility is tenant-wide rather than team-scoped. |
+| 20 | API keys & security settings | PARTIAL | Hashed scoped keys, 2FA and sessions are real; scopes are now bounded by actor permissions. Only four external endpoints and no rotation UI. |
+
+### C. Essential functionality gaps
+
+| Gap | Why it matters | Evidence | Essential? | Recommendation |
+|---|---|---|---|---|
+| Email linked to customer history | Follow-ups must be visible on the customer record | Email DTO had no `customerId`; timeline queried `metadata.customerId` | **Essential** — fixed | Added validated `customerId`, tenant check and UI selector |
+| API keys could exceed creator permissions | Non-admin with `api-keys:write` could mint `*:*` | No scope validation in `createApiKey` | **Essential security** — fixed | Validate scopes against actor permissions |
+| Tenant-wide record visibility | "Controlling team access" implies record-level scoping | Customer/lead/deal services accept only tenantId + filters | Essential for multi-team businesses; **not implemented** | Add optional owner/team visibility policy in a dedicated phase; do not silently change existing queries |
+| Custom fields in record forms | Defined fields are unusable during normal data entry | Only admin "Manage values" dialog calls setValues | Essential for deployments that use custom fields; **recommended next** | Wire existing `customFieldsApi` into customer/contact/lead/deal forms; no new models |
+| Tenant profile/settings | SMBs need to manage their own organization details | Settings JSON has no consumer; name/plan/status read-only | Optional for core CRM workflows | Structured tenant profile with real consumers later |
+| Standalone calendar events | Meetings with attendees are not core CRM records | No event model; derived from tasks/activities | Optional | Add first-class events only if scheduling demand is confirmed |
+
+AI features, marketing automation, accounting, payroll, inventory, ERP and complex workflow builders were explicitly **not** recommended.
+
+### D. Code changes
+
+Backend: `src/webhooks/webhooks.service.ts`, `webhook-secret.ts`, `webhook-secret.spec.ts`, `webhooks.security.spec.ts`, `webhooks.delivery.spec.ts`, `dto/webhooks.dto.ts`, `dto/webhook-url.validator.ts`, `dto/webhook-url.validator.spec.ts`, `src/common/utils/network.ts`, `network.spec.ts`, `src/common/utils/shutdown.ts`, `src/common/throttler/redis-throttler.storage.ts`, `redis-throttler.storage.spec.ts`, `src/redis/redis.module.ts`, `src/app.module.ts`, `src/main.ts`, `src/config/configuration.ts`, `src/config/env.validation.ts`, `src/config/configuration.spec.ts`, `src/config/env.validation.spec.ts`, `src/whatsapp/whatsapp.service.ts`, `whatsapp.service.spec.ts`, `whatsapp.controller.ts`, `dto/whatsapp.dto.ts`, `dto/whatsapp.dto.spec.ts`, `src/email/email.service.ts`, `email.security.spec.ts`, `dto/email.dto.ts`, `src/integrations/integrations.service.ts`, `api-keys.security.spec.ts`, `src/auth/auth.service.ts`, `auth.security.spec.ts`, `src/common/filters/all-exceptions.filter.ts`, `all-exceptions.filter.spec.ts`, `src/health/health.controller.ts`, `health.controller.spec.ts`, `src/files/storage.provider.ts`, `scripts/backup.sh`, `scripts/restore.sh`, `.env.example`, `LOCAL_SETUP.md`. Frontend: `src/pages/communications/EmailPage.tsx`, `src/lib/api/communications.ts`. No database migrations, new dependencies or breaking API changes were introduced.
+
+### E. Verification
+
+Backend unit: **40 suites / 222 tests PASS** (Phase S baseline 34 / 173). E2E: **4/4**. Live API/smoke checks: tenant 10, resource 30, workflow 40, RBAC 20, files/webhooks 15, Phase P modules 51, Phase R security 95, Phase S queue 5, Phase T live security 13 — **279 live checks PASS**. Phase T live smoke verified webhook secret sealing, sealed inbound signatures, replay dedupe, strict-API rejection of a loopback webhook destination, email linked into customer history, WhatsApp status reconciliation and the strict-API startup. WhatsApp tenant credential isolation is verified by a two-tenant unit regression (each tenant sends with its own decrypted token/number). Static config checks **22/22**. Frontend typecheck and production build PASS; backend and frontend audits both **0 advisories**.
+
+One earlier combined run showed the Phase S queue script failing after many consecutive login-heavy smokes; an isolated rerun passed 5/5 and the final sequential run passed 5/5 with retry windows extended to cover the documented 60-second auth throttle. It was not treated as a pass on the failed run.
+
+### F. Verdict
+
+1. **Functionally complete for SMB scope?** Mostly yes — core customer-to-deal workflows are real and working; three material limitations remain (record-level visibility, custom-field data entry, tenant profile).
+2. **Essential still missing?** Team-scoped record visibility and in-form custom-field entry are the two essential gaps; both require dedicated phases, not feature-count expansion.
+3. **Never add:** AI, marketing automation, accounting/payroll, inventory, ERP, complex builder UIs or extra dashboards.
+4. **Maintainable?** Yes — existing module boundaries, DTO validation, permissions and Prisma transactions were preserved.
+5. **Blocks production readiness:** Docker runtime, Redis 6.2+, real SMTP/Meta providers, replay-header adoption by senders, and the visibility/custom-field gaps.
+6. **Phase U focus:** record-level visibility policy, custom-field forms, real provider verification with disposable accounts, Redis 6.2+/Docker runtime validation, and an operational backup schedule.

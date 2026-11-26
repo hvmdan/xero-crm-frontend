@@ -81,6 +81,7 @@ export interface SendEmailPayload {
   html?: string;
   text?: string;
   templateSlug?: string;
+  customerId?: string;
   variables?: Record<string, unknown>;
 }
 
