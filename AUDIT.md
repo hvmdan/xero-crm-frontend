@@ -171,8 +171,60 @@ All 19 implemented routes rendered live tenant data with no placeholder text; no
 
 The API background process and the local Postgres cluster were terminated by harness timeouts during the run. Postgres restarted cleanly via automatic WAL redo with all Phase N data intact; no initdb, seed or migration was re-run against existing data. The API was restarted and health returned `ok` with DB and Redis up. Temporary log artifacts created during restart were removed.
 
+## Phase P — stabilization, QA and release preparation
+
+### Git baseline
+
+Separate local repositories initialized in both directories (no remotes, no push). Staged files were reviewed before commit; `.env`, `node_modules`, `dist`, logs, uploaded files and generated TS artifacts are ignored. A credential scan found no real secrets — only documented placeholders and disposable demo defaults in the seed/test tooling.
+
+| Repo | Initial commit | Files |
+|---|---|---|
+| Backend | `bb2b7f9` | 197 files, 32,480 insertions |
+| Frontend | `987f34d` | 127 files, 22,438 insertions |
+
+### Phase O module live operations — 51/51 PASS
+
+`scripts/local-phase-p-modules.mjs` executed against the live API with two disposable tenants and a restricted user. Workflows: list/filter, create, edit, activate, deactivate, manual trigger (SUCCESS), execution history, genuine FAILED execution, retry rejection for non-failed, retry accepted for failed, delete. Audit logs: pagination (page 1 vs 2), action/resource/actor filters, expandable details, 403 for restricted user, tenant isolation. Custom fields: create/edit/delete, invalid type 400, non-array options 400, values read/write/persisted, foreign field 400, missing required value 400, tenant isolation. Tags: create/edit with color, search hit and empty state, tenant isolation, assignment to customer, removal, delete.
+
+### Defects found and fixed in Phase P
+
+| Defect | Fix |
+|---|---|
+| `FieldValueDto.value` had no validator, so global whitelist rejected every value write with 400 | Added `@IsDefined()`; new spec covers scalar/object/missing values |
+| Required custom-field enforcement only inspected submitted fields, so omitting a required value was never rejected | Query all active required fields for the entity and compare against submitted IDs |
+| `GET /tags` ignored `search`, making the UI search decorative | Apply case-insensitive `name contains` filter to both findMany and count |
+| Tall dialogs were clipped on short viewports | Shared `DialogContent` now has `max-h-[90vh] overflow-y-auto`; full-height mobile nav exempted |
+| Light-theme muted text contrast 4.48:1 and sidebar avatar 2.89:1 | Darkened `--muted-foreground`; sidebar avatar uses `text-slate-100` — Lighthouse accessibility 0.96 → **1.00** |
+| No React error boundary | Added `ErrorBoundary` around the app with a recoverable fallback |
+| All pages statically imported (373 kB app chunk / 80 kB gzip) | Route-level `React.lazy` + `Suspense`; initial app chunk now 55 kB / 16 kB gzip, page chunks 3–18 kB |
+
+Regression specs added for the DTO fixes (2 suites / 6 tests). All 20 routes re-verified after lazy loading with a clean console.
+
+### Responsive and accessibility
+
+- Exact 375×812, 768×1024 and 1440×900 viewport emulation is **BLOCKED**: the browser tool exposes no viewport/CDP control (review pane is a fixed 486×670 window). Mobile-mode CSS (<640px) was exercised at 486px.
+- All 20 routes: no document-level horizontal overflow; tables are intentionally wider but contained in `overflow-x-auto` wrappers; desktop sidebar hidden and "Open navigation" menu present.
+- Dialogs checked at mobile width: workflow/customer/api-key/webhook dialogs fit; custom-field dialog was clipped before the shared fix and now fits and scrolls; mobile nav remains full height with 29 links.
+- Lighthouse: accessibility 1.00, best practices 1.00, SEO 0.80. Login form: all buttons named, all fields labelled, Tab produces a visible focus ring.
+
+### Dependency advisories and staged remediation
+
+Fresh audit after overrides: **22 advisories (3 low, 14 moderate, 5 high)**, down from 26 (3 low, 13 moderate, 10 high). Applied verified non-breaking overrides: `body-parser` 1.20.9 (patch in 1.x, Express 4-compatible), `js-yaml` 4.3.2 (4.x), `lodash` 4.18.1 (4.x) — each confirmed installed, with audits and full regression re-run afterwards. Remaining high issues require coordinated major upgrades (NestJS 12 / CLI 12, Nodemailer 10, webpack/glob/picomatch/tmp toolchain); no forced fix was run.
+
+### Reliability findings
+
+Query defaults (`staleTime: 30s`, `retry: 1`, no refetch-on-focus) and cache invalidation after mutations are appropriate; only deliberate polling remains (unread badge 30s, notifications 60s, workflow executions 10s, report generation conditional). Socket.IO uses websocket+polling with 5 reconnection attempts. Worker registers failed/error handlers and graceful SIGTERM/SIGINT shutdown; automatic BullMQ retry/backoff is intentionally not enabled because side-effecting jobs (email/webhook/WhatsApp) are not idempotent.
+
+### Local setup
+
+`LOCAL_SETUP.md` rewritten with placeholders only: prerequisites, Docker and native paths, `npm ci`, env templates, migrations/seed, API + worker + frontend startup, full test/smoke commands, and the 429 retry note.
+
+### Final regression
+
+Backend: build PASS; 23 suites / 80 tests PASS; Prisma validate PASS; E2E 4/4 PASS; audit FAIL (22 advisories, 5 high — deferred majors). Frontend: typecheck PASS; build PASS; audit PASS (0 vulnerabilities). Live: Phase P modules 51/51, workflow 40/40, RBAC 20/20, files/webhooks 15/15, tenant 10/10, resource 30/30 — 166 live checks total. Services healthy at final check.
+
 ## Verdicts
 
-- **Build-ready:** YES — both projects typecheck/build; backend 21 suites / 74 tests and 4/4 E2E pass; Prisma schema valid; frontend audit clean.
-- **Demo-ready:** YES for local disposable data — every module renders live API data and all four previously-placeholder modules are functional. Tablet/mobile widths remain unverified.
-- **Production-ready:** NO — backend dependency advisories (10 high) unresolved, 2FA device flow and real external email/WhatsApp intentionally untested, no deployment/backup drill, no Git repository to track changes.
+- **Build-ready:** YES — both projects typecheck/build; backend 23 suites / 80 tests, 4/4 E2E and Prisma validation pass; frontend audit clean.
+- **Demo-ready:** YES for local disposable data — all modules functional, 166 live checks pass, accessibility 1.00. Exact tablet/mobile viewport sizes remain unverified due to tool limitations.
+- **Production-ready:** NO — 5 high-severity advisories remain pending coordinated major upgrades, 2FA device flow and real external providers untested, no deployment/backup drill. Git history now exists locally but no remote or release pipeline.

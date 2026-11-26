@@ -6,20 +6,23 @@ import { ThemeProvider } from '@/providers/ThemeProvider';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { NotificationsProvider } from '@/providers/NotificationsProvider';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <ThemeProvider>
-        <QueryProvider>
-          <AuthProvider>
-            <NotificationsProvider>
-              <App />
-            </NotificationsProvider>
-          </AuthProvider>
-        </QueryProvider>
-      </ThemeProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ThemeProvider>
+          <QueryProvider>
+            <AuthProvider>
+              <NotificationsProvider>
+                <App />
+              </NotificationsProvider>
+            </AuthProvider>
+          </QueryProvider>
+        </ThemeProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 );

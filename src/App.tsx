@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -10,52 +11,57 @@ import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 import { ComingSoonPage, ForbiddenPage, NotFoundPage } from '@/pages/StatusPages';
-import { DashboardPage } from '@/pages/DashboardPage';
-import { CustomersPage } from '@/pages/customers/CustomersPage';
-import { CustomerDetailsPage } from '@/pages/customers/CustomerDetailsPage';
-import { ContactsPage } from '@/pages/contacts/ContactsPage';
-import { ContactDetailsPage } from '@/pages/contacts/ContactDetailsPage';
-import { LeadsPage } from '@/pages/leads/LeadsPage';
-import { LeadDetailsPage } from '@/pages/leads/LeadDetailsPage';
-import { PipelinesPage } from '@/pages/pipelines/PipelinesPage';
-import { PipelineDetailsPage } from '@/pages/pipelines/PipelineDetailsPage';
-import { DealsPage } from '@/pages/deals/DealsPage';
-import { DealDetailsPage } from '@/pages/deals/DealDetailsPage';
-import { TasksPage } from '@/pages/tasks/TasksPage';
-import { TaskDetailsPage } from '@/pages/tasks/TaskDetailsPage';
-import { ActivitiesPage } from '@/pages/activities/ActivitiesPage';
-import { CalendarPage } from '@/pages/calendar/CalendarPage';
-import { EmployeesPage } from '@/pages/organization/EmployeesPage';
-import { EmployeeDetailsPage } from '@/pages/organization/EmployeeDetailsPage';
-import { TeamsPage } from '@/pages/organization/TeamsPage';
-import { TeamDetailsPage } from '@/pages/organization/TeamDetailsPage';
-import { DepartmentsPage } from '@/pages/organization/DepartmentsPage';
-import { DepartmentDetailsPage } from '@/pages/organization/DepartmentDetailsPage';
-import { RolesPage } from '@/pages/organization/RolesPage';
-import { RoleDetailsPage } from '@/pages/organization/RoleDetailsPage';
-import { ProfilePage } from '@/pages/organization/ProfilePage';
-import { SecurityPage } from '@/pages/organization/SecurityPage';
-import { NotificationsPage } from '@/pages/communications/NotificationsPage';
-import { EmailPage } from '@/pages/communications/EmailPage';
-import { WhatsAppPage } from '@/pages/communications/WhatsAppPage';
-import { AnalyticsPage } from '@/pages/reporting/AnalyticsPage';
-import { ReportsPage } from '@/pages/reporting/ReportsPage';
-import { FilesPage } from '@/pages/system/FilesPage';
-import { IntegrationsPage } from '@/pages/system/IntegrationsPage';
-import { ApiKeysPage } from '@/pages/system/ApiKeysPage';
-import { WebhooksPage } from '@/pages/system/WebhooksPage';
-import { OrganizationSettingsPage } from '@/pages/system/OrganizationSettingsPage';
-import { WorkflowsPage } from '@/pages/administration/WorkflowsPage';
-import { AuditLogsPage } from '@/pages/administration/AuditLogsPage';
-import { CustomFieldsPage } from '@/pages/administration/CustomFieldsPage';
-import { TagsPage } from '@/pages/administration/TagsPage';
 import { useTheme } from '@/providers/ThemeProvider';
+
+const page = <T,>(loader: () => Promise<T>, name: keyof T) =>
+  lazy(() => loader().then((module) => ({ default: module[name] as ComponentType })));
+
+const DashboardPage = page(() => import('@/pages/DashboardPage'), 'DashboardPage');
+const CustomersPage = page(() => import('@/pages/customers/CustomersPage'), 'CustomersPage');
+const CustomerDetailsPage = page(() => import('@/pages/customers/CustomerDetailsPage'), 'CustomerDetailsPage');
+const ContactsPage = page(() => import('@/pages/contacts/ContactsPage'), 'ContactsPage');
+const ContactDetailsPage = page(() => import('@/pages/contacts/ContactDetailsPage'), 'ContactDetailsPage');
+const LeadsPage = page(() => import('@/pages/leads/LeadsPage'), 'LeadsPage');
+const LeadDetailsPage = page(() => import('@/pages/leads/LeadDetailsPage'), 'LeadDetailsPage');
+const PipelinesPage = page(() => import('@/pages/pipelines/PipelinesPage'), 'PipelinesPage');
+const PipelineDetailsPage = page(() => import('@/pages/pipelines/PipelineDetailsPage'), 'PipelineDetailsPage');
+const DealsPage = page(() => import('@/pages/deals/DealsPage'), 'DealsPage');
+const DealDetailsPage = page(() => import('@/pages/deals/DealDetailsPage'), 'DealDetailsPage');
+const TasksPage = page(() => import('@/pages/tasks/TasksPage'), 'TasksPage');
+const TaskDetailsPage = page(() => import('@/pages/tasks/TaskDetailsPage'), 'TaskDetailsPage');
+const ActivitiesPage = page(() => import('@/pages/activities/ActivitiesPage'), 'ActivitiesPage');
+const CalendarPage = page(() => import('@/pages/calendar/CalendarPage'), 'CalendarPage');
+const EmployeesPage = page(() => import('@/pages/organization/EmployeesPage'), 'EmployeesPage');
+const EmployeeDetailsPage = page(() => import('@/pages/organization/EmployeeDetailsPage'), 'EmployeeDetailsPage');
+const TeamsPage = page(() => import('@/pages/organization/TeamsPage'), 'TeamsPage');
+const TeamDetailsPage = page(() => import('@/pages/organization/TeamDetailsPage'), 'TeamDetailsPage');
+const DepartmentsPage = page(() => import('@/pages/organization/DepartmentsPage'), 'DepartmentsPage');
+const DepartmentDetailsPage = page(() => import('@/pages/organization/DepartmentDetailsPage'), 'DepartmentDetailsPage');
+const RolesPage = page(() => import('@/pages/organization/RolesPage'), 'RolesPage');
+const RoleDetailsPage = page(() => import('@/pages/organization/RoleDetailsPage'), 'RoleDetailsPage');
+const ProfilePage = page(() => import('@/pages/organization/ProfilePage'), 'ProfilePage');
+const SecurityPage = page(() => import('@/pages/organization/SecurityPage'), 'SecurityPage');
+const NotificationsPage = page(() => import('@/pages/communications/NotificationsPage'), 'NotificationsPage');
+const EmailPage = page(() => import('@/pages/communications/EmailPage'), 'EmailPage');
+const WhatsAppPage = page(() => import('@/pages/communications/WhatsAppPage'), 'WhatsAppPage');
+const AnalyticsPage = page(() => import('@/pages/reporting/AnalyticsPage'), 'AnalyticsPage');
+const ReportsPage = page(() => import('@/pages/reporting/ReportsPage'), 'ReportsPage');
+const FilesPage = page(() => import('@/pages/system/FilesPage'), 'FilesPage');
+const IntegrationsPage = page(() => import('@/pages/system/IntegrationsPage'), 'IntegrationsPage');
+const ApiKeysPage = page(() => import('@/pages/system/ApiKeysPage'), 'ApiKeysPage');
+const WebhooksPage = page(() => import('@/pages/system/WebhooksPage'), 'WebhooksPage');
+const OrganizationSettingsPage = page(() => import('@/pages/system/OrganizationSettingsPage'), 'OrganizationSettingsPage');
+const WorkflowsPage = page(() => import('@/pages/administration/WorkflowsPage'), 'WorkflowsPage');
+const AuditLogsPage = page(() => import('@/pages/administration/AuditLogsPage'), 'AuditLogsPage');
+const CustomFieldsPage = page(() => import('@/pages/administration/CustomFieldsPage'), 'CustomFieldsPage');
+const TagsPage = page(() => import('@/pages/administration/TagsPage'), 'TagsPage');
 
 export default function App() {
   const { theme } = useTheme();
 
   return (
     <TooltipProvider delayDuration={300}>
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading module…</div>}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -229,6 +235,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      </Suspense>
       <Toaster position="top-right" theme={theme} richColors closeButton />
     </TooltipProvider>
   );

@@ -14,7 +14,7 @@ export function AppShell() {
       </aside>
 
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-        <DialogContent className="left-0 top-0 h-full max-w-[280px] translate-x-0 translate-y-0 rounded-none border-none p-0 shadow-sidebar focus:outline-none">
+        <DialogContent className="left-0 top-0 h-full max-h-none max-w-[280px] translate-x-0 translate-y-0 overflow-hidden rounded-none border-none p-0 shadow-sidebar focus:outline-none">
           <DialogTitle className="sr-only">Navigation</DialogTitle>
           <Sidebar onNavigate={() => setMobileOpen(false)} />
         </DialogContent>

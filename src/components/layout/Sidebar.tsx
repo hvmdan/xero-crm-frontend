@@ -92,7 +92,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <Separator className="bg-sidebar-border" />
       <div className="flex items-center gap-3 px-4 py-3">
         <Avatar className="h-8 w-8 border border-sidebar-border">
-          <AvatarFallback className="bg-sidebar-accent/20 text-sidebar-accent">
+          <AvatarFallback className="bg-sidebar-accent/20 text-slate-100">
             {initials(user?.firstName, user?.lastName)}
           </AvatarFallback>
         </Avatar>
