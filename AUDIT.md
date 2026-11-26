@@ -281,3 +281,79 @@ Total live checks this phase: **261 backend/API + 130 browser + 13 backup/restor
 - **Build-ready:** YES — both projects typecheck/build; 156 unit tests, 4/4 E2E, Prisma validation and all live suites pass.
 - **Demo-ready:** YES for local disposable data — 404 live/browser checks pass, including exact viewport emulation and backup/restore.
 - **Production-ready:** NO — 6 moderate framework advisories remain, real external providers and Docker deployment are unverified, and no release pipeline exists.
+
+## Phase S — compatibility and deployment reliability
+
+Baselines preserved: backend `5598566`, frontend `bc519ac`, both clean at phase start. All work used disposable local infrastructure; no production service, remote, push, publish or deployment was used. This section supersedes the Phase R verdicts.
+
+### 1. NestJS assessment and migration decision
+
+The six moderate advisories all trace to one root cause: **CVE-2026-35515 / GHSA-36xv-jgw5-4q75**, SSE event injection in `@nestjs/core <= 11.1.17` (unescaped `\r`/`\n` in `SseStream._transform()` for `type`/`id`). The other five reports (`platform-express`, `platform-socket.io`, `websockets`, `testing`, `swagger`) are propagation through that dependency, not separate flaws. This CRM does not generate SSE messages, so exploitability is low, but the patch is available.
+
+**Decision: upgrade to the patched NestJS 11 line, not NestJS 12.** Applied: `@nestjs/common/core/platform-express/platform-socket.io/websockets/testing` `11.1.18`, `@nestjs/swagger` `11.4.8`, `@nestjs/config` `4.0.2`, `@nestjs/jwt` `11.0.2`, `@nestjs/passport` `11.0.5`. Unchanged: `@nestjs/throttler` `6.5.0` (peer supports 11), `@nestjs/cli` `10.4.9`, Prisma `5.22.0`.
+
+Why this is safe: the upgrade was first applied in an isolated worktree from the stable commit. `npm install` reported **0 vulnerabilities**, build passed, 29 suites / 156 tests passed, E2E 4/4 passed, and all seven live smoke suites (261 checks) passed against a worktree API on port 3001 with Redis DB 1. Only then was it applied to the main tree, where build, 34 suites / 173 tests, E2E 4/4, all 261 live checks, static config checks and frontend checks passed again.
+
+NestJS 12 migration plan (prepared, deliberately not executed):
+1. Move every `@nestjs/*` package to 12 together (`nest upgrade --dry-run` first); package `12.x` releases are ESM-only, consumed from CommonJS via `require(esm)`.
+2. Raise the runtime floor to Node 20.19+/22.12+; keep Jest on Node 24.9+ or migrate to Vitest.
+3. Upgrade TypeScript to 6, CLI 12 and schematics 12; replace webpack CLI options with `--builder rspack` when needed.
+4. Migrate `@nestjs/config` validation from Joi-specific options to Standard Schema (Joi 18+ or Zod), moving library settings under `validationOptions.libraryOptions`.
+5. Review lifecycle-hook ordering, re-declared `@Optional()` constructors, refined pipe/`ArgumentMetadata` generics, and opt-in route-conflict diagnostics. Terminus health indicators, GraphQL/NATS changes do not apply (not used).
+6. Re-run the full unit/E2E/live/frontend/browser matrix before and after; do not force packages to 12 to obtain a clean audit.
+
+The 12 major is deferred because it requires a coordinated toolchain upgrade with no production-equivalent verification here; the security advisory is already resolved by 11.1.18.
+
+### 2. Redis and BullMQ
+
+Installed BullMQ is `5.81.6`; BullMQ documentation requires **Redis 6.2 or newer**. The local disposable server remains Redis `5.0.14.1` and prints BullMQ's recommendation warning. A Redis 7.2.5 provisioning attempt with `redis-memory-server` did not produce a usable server in this environment (no output from the background install/start), so Redis 6.2+ compatibility is **not verified locally**; this is a limitation, not a pass.
+
+Verified on Redis 5 (disposable data only): queued email JSON transport reached `SENT` with a provider message id; reports CSV/XLSX/PDF reached `COMPLETED` and downloaded with safe attachment headers; webhook active delivery, inactive-skip, failure/`RETRYING`, manual retry and signature checks passed; workflows manual success, genuine failure and retry passed; scheduled reminders reached `SENT` and produced an in-app notification. Default retry policy remains 5 attempts with exponential 5 s backoff. A unit regression now proves that a failed **manual retry enqueue** marks the delivery `FAILED` instead of leaving it stuck `PENDING`.
+
+### 3. Docker verification
+
+Docker CLI is **absent** (`Get-Command docker` found nothing; standard Docker Desktop paths absent), so no container was started and no Docker healthcheck was executed. Static Compose verification (`scripts/phase-s-config-check.mjs`) is **22/22 PASS**. Confirmed defects fixed in `docker-compose.yml`:
+
+- `DATABASE_URL` for `migrate`, `app` and `worker` is now derived from `DB_*` with host `postgres`, instead of inheriting `.env`'s host-local `localhost` value.
+- `MAIL_HOST` is explicitly `mailhog` in API/worker instead of the container's own localhost.
+- Redis healthcheck authenticates with `REDISCLI_AUTH` when `REDIS_PASSWORD` is set.
+- The worker inherits an HTTP healthcheck it cannot pass; it is now explicitly disabled.
+- `migrate` is no longer behind the `deploy` profile and `app`/`worker` wait for `service_completed_successfully`.
+- API healthcheck regained its 40 s `start_period`.
+
+Remaining Docker gaps: no frontend service/Compose file exists (Vite is started separately); MailHog remains behind the `dev` profile and must be started explicitly for SMTP checks; Redis startup permits an empty password; Compose interpolation of special characters in `DB_PASSWORD` is not handled. Exact verification commands are in `LOCAL_SETUP.md`. **Docker deployment is not verified.**
+
+### 4. External integrations
+
+No disposable SMTP, Meta or third-party provider credentials were available, so real delivery/receipt was not exercised. Email was verified through `MAIL_DRIVER=json`; WhatsApp through its explicit "not configured" failure path; webhooks against local HTTP listeners and signed inbound requests. New reliability fixes: SMTP transport has 10 s connection/greeting and 30 s socket timeouts; Graph API calls use a 15 s `AbortSignal.timeout`; manual webhook retry failures are persisted. Remaining documented gaps: webhook signing secrets are stored in plaintext at rest; inbound webhooks have no timestamp/nonce replay protection; outbound webhook URLs permit internal addresses and redirects (SSRF risk); WhatsApp sending uses global env credentials rather than per-tenant encrypted integration credentials; Meta inbound duplicate delivery is not deduplicated. These were not changed in this compatibility phase to avoid redesign.
+
+### 5. Production configuration findings
+
+Fixed: case-insensitive `NODE_ENV` production gate (a mixed-case value previously disabled all checks and enabled dev secret fallbacks); `.env.example` placeholder secrets and `change-me`/`replace-with` patterns are rejected; `ENCRYPTION_KEY` placeholders rejected; numeric settings (`PORT`, `BCRYPT_ROUNDS`, Redis port/DB, throttle TTL/limit, mail port, file size, worker concurrency) must be valid integers; unsupported `STORAGE_DRIVER` and `MAIL_DRIVER` values fail fast instead of being silently ignored; CORS origins are trimmed identically for HTTP and WebSocket; `/api/v1/health` now returns **503** when DB or Redis is down; API registers idempotent SIGTERM/SIGINT shutdown (the worker already did); seed output no longer prints the admin password; the example cron no longer hardcodes a development DB password.
+
+Remaining risks: throttling uses in-memory storage and there is no `trust proxy` setting, so horizontal scaling/reverse proxies need configuration; Redis remains optional at boot by design (now surfaced by health 503); Prisma constraint column names appear in production 409 responses; storage path and backup settings are not production-validated.
+
+### 6. Regression evidence
+
+| Check | Phase R | Phase S |
+|---|---|---|
+| Dependency audit | 6 moderate | **0 advisories** |
+| Backend unit | 29 suites / 156 tests | **34 suites / 173 tests** |
+| Backend E2E | 4/4 | **4/4** |
+| Live smokes | 261 checks | **261 checks** |
+| Queue/reliability (`local-phase-s-queue.mjs`) | n/a | **5/5** (live SIGTERM skipped on Windows) |
+| Static Compose/config (`phase-s-config-check.mjs`) | n/a | **22/22** |
+| Frontend typecheck / build / audit | PASS / PASS / 0 | **PASS / PASS / 0** |
+| Browser responsive/a11y (unchanged frontend) | 130/130, Lighthouse 1.00 | not re-run (no frontend source changes) |
+
+`npx prisma generate` on the main tree was blocked by a OneDrive file lock on the engine DLL (`EPERM`), but the existing generated client is valid: Prisma validate/build/unit/E2E/live tests all pass. The same generation succeeded in the non-OneDrive worktree.
+
+### 7. Exact files changed
+
+Backend: `package.json`, `package-lock.json`, `docker-compose.yml`, `prisma/seed.ts`, `scripts/backup.cron`, `src/main.ts`, `src/worker.ts`, `src/config/configuration.ts`, `src/config/configuration.spec.ts`, `src/config/env.validation.ts`, `src/config/env.validation.spec.ts`, `src/health/health.controller.ts`, `src/health/health.controller.spec.ts`, `src/notifications/notifications.gateway.ts`, `src/common/utils/origins.ts`, `src/common/utils/origins.spec.ts`, `src/common/utils/shutdown.ts`, `src/common/utils/shutdown.spec.ts`, `src/email/email.service.ts`, `src/email/email.security.spec.ts`, `src/webhooks/webhooks.service.ts`, `src/webhooks/webhooks.delivery.spec.ts`, `src/whatsapp/whatsapp.service.ts`, `src/whatsapp/whatsapp.service.spec.ts`, `scripts/phase-s-config-check.mjs`, `scripts/local-phase-s-queue.mjs`, `LOCAL_SETUP.md`. Frontend: `AUDIT.md` only.
+
+### 8. Verdicts after Phase S
+
+- **Build-ready:** YES — clean audit, both projects build, 173 unit tests, E2E and all live/static checks pass.
+- **Demo-ready:** YES for local disposable data — 261 live checks plus 5 queue/reliability and 22 static config checks pass.
+- **Production-ready:** NO — Docker runtime and Redis 6.2+ are unverified, real external providers are untested, several security hardening items remain open, and there is no deployment pipeline or production-equivalent validation.
