@@ -1,0 +1,25 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import App from './App';
+import { ThemeProvider } from '@/providers/ThemeProvider';
+import { AuthProvider } from '@/providers/AuthProvider';
+import { QueryProvider } from '@/providers/QueryProvider';
+import { NotificationsProvider } from '@/providers/NotificationsProvider';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <NotificationsProvider>
+              <App />
+            </NotificationsProvider>
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>
+    </BrowserRouter>
+  </StrictMode>,
+);
