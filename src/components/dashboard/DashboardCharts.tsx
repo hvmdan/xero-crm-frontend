@@ -79,7 +79,7 @@ export function LeadSourcesChart({ leads }: { leads: LeadAnalytics }) {
     <div className="flex flex-col items-center gap-4 sm:flex-row">
       <ResponsiveContainer width="100%" height={220}>
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3}>
+          <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={3} rootTabIndex={-1}>
             {data.map((entry, index) => (
               <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
             ))}

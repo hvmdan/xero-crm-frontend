@@ -196,8 +196,8 @@ export function ReportsPage() {
                           <Download className="h-4 w-4" /> Download
                         </Button>
                       )}
-                      {canWrite && <Button variant="ghost" size="sm" onClick={() => openForm(report)}><Pencil className="h-4 w-4" /></Button>}
-                      {canWrite && <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(report)}><Trash2 className="h-4 w-4" /></Button>}
+                      {canWrite && <Button aria-label="Edit report" variant="ghost" size="sm" onClick={() => openForm(report)}><Pencil className="h-4 w-4" /></Button>}
+                      {canWrite && <Button aria-label="Delete report" variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(report)}><Trash2 className="h-4 w-4" /></Button>}
                     </div>
                   </li>
                 ))}

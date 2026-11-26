@@ -114,7 +114,7 @@ export function LeadSourcesChart({ data }: { data: LeadSourceStat[] }) {
     <div className="flex flex-col items-center gap-4 lg:flex-row">
       <ResponsiveContainer width="100%" height={240}>
         <PieChart>
-          <Pie data={rows} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={3}>
+          <Pie data={rows} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={3} rootTabIndex={-1}>
             {rows.map((entry, index) => <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />)}
           </Pie>
           <Tooltip contentStyle={theme.tooltip} />

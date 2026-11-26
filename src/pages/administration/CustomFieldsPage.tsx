@@ -172,8 +172,8 @@ export function CustomFieldsPage() {
                     {!field.isActive && <Badge variant="outline">inactive</Badge>}
                     {canWrite && (
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => openForm(field)}><Pencil className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(field)}><Trash2 className="h-4 w-4" /></Button>
+                        <Button aria-label="Edit custom field" variant="ghost" size="sm" onClick={() => openForm(field)}><Pencil className="h-4 w-4" /></Button>
+                        <Button aria-label="Delete custom field" variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleting(field)}><Trash2 className="h-4 w-4" /></Button>
                       </div>
                     )}
                   </div>

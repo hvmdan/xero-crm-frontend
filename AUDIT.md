@@ -228,3 +228,56 @@ Backend: build PASS; 23 suites / 80 tests PASS; Prisma validate PASS; E2E 4/4 PA
 - **Build-ready:** YES — both projects typecheck/build; backend 23 suites / 80 tests, 4/4 E2E and Prisma validation pass; frontend audit clean.
 - **Demo-ready:** YES for local disposable data — all modules functional, 166 live checks pass, accessibility 1.00. Exact tablet/mobile viewport sizes remain unverified due to tool limitations.
 - **Production-ready:** NO — 5 high-severity advisories remain pending coordinated major upgrades, 2FA device flow and real external providers untested, no deployment/backup drill. Git history now exists locally but no remote or release pipeline.
+
+## Phase R — hardening, defect fixes and verification
+
+Baselines before this phase: backend `e54a1a1`, frontend `f411246`, both clean. All work stayed on disposable local infrastructure (PostgreSQL `55432`, Redis `6379`, API `3000`, Vite `5173`). No production resources, remotes, publishing or deployment were used. These verdicts supersede the Phase P verdicts above.
+
+### Confirmed defects fixed (with regression coverage)
+
+| Area | Defect | Fix / evidence |
+|---|---|---|
+| Custom fields | Only some value types were validated server-side | Per-type validation for all 11 types, option/default normalization, required-on-partial-update, duplicate-field and entity-move rejection, safe JSON-null clearing; 63 custom-field unit tests plus 44 live value checks |
+| Auth | Suspended tenants could still use existing sessions, refresh tokens and API keys | Tenant status `TRIAL`/`ACTIVE` enforced in login, refresh, JWT strategy, API-key guard and socket handshake; live checks confirm 401 on all paths and socket rejection/revalidation |
+| Auth | Failed TOTP/recovery attempts did not count toward lockout; `2fa/enable` could overwrite an enabled secret | Shared lockout bookkeeping, enabled-secret guard; live 5-failure lockout matrix passes |
+| Notifications | `sendToUser` emitted to the tenant room union, leaking private notifications | Private room `tenant:{tid}:user:{uid}`; live two-socket test shows target receives 1 event, same-tenant admin receives 0 |
+| Files | Unsafe header characters in download filenames; blob orphaned on metadata failure; blob deleted before metadata | RFC 5987 `Content-Disposition`, metadata-first deletion, blob cleanup on failure |
+| Webhooks | Non-HTTP/credential URLs, empty event lists, inactive/stale deliveries, retry budget inheritance, inbound signature from only one secret | DTO validation, inactive/stale guards, retry reset, any-active-subscription signature acceptance; delivery/security specs added |
+| Frontend | Recharts pie sectors were keyboard-focusable with no accessible name | `rootTabIndex={-1}` on both pie charts; CDP a11y check 0 unnamed focusables |
+| Frontend | Dialogs were positioned half off-screen: `fade-in` animation overrode the centering transform | Animation is opacity-only; dialog fits viewport at 375/768/1440 |
+| Frontend | Icon-only Reports/Custom-field actions had no accessible name | Explicit `aria-label`s |
+| Frontend | Login page lacked `main`, password toggle was 16×16, dark primary contrast 4.04:1, no valid robots.txt | `main` landmark, 24×24 toggle, dark primary lightness 69% (4.94:1), valid `public/robots.txt` |
+
+### Dependency advisories
+
+Baseline was 22 advisories (3 low, 14 moderate, 5 high). Verified compatible upgrades/overrides: Nodemailer `10.6.1`, `glob` `14.0.6`, `picomatch` `4.0.4`, `tmp` `0.2.7`, `ajv` `8.18.0`, `uuid` `11.1.1`, `webpack` `5.113.0`, retaining the Phase P `body-parser`/`js-yaml`/`lodash` overrides. Fresh audit: **6 advisories, all moderate, 0 high / 0 low / 0 critical**. Each remaining item requires the NestJS 10→12 major (core, platform-express, platform-socket.io, swagger, testing, websockets, CLI); no `audit fix --force` or unsupported downgrade was used.
+
+### Verification evidence
+
+| Check | Result |
+|---|---|
+| Backend build + `tsc --noEmit` | PASS |
+| Backend unit suite | 29 suites / 156 tests PASS (baseline 23 / 80) |
+| Backend E2E (`RUN_E2E=true`, local DB) | 4/4 PASS |
+| Live Phase R security/integration smoke | 95/95 PASS (`scripts/local-phase-r-security.mjs`) |
+| Existing live smokes | Tenant 10, resource 30, workflow 40, RBAC 20, Phase P 51, files/webhooks 15 — all PASS (166 checks) |
+| Frontend typecheck + build | PASS |
+| CDP responsive/accessibility matrix | 130/130 PASS — 375×812, 768×1024, 1440×900 × 8 pages; no horizontal overflow, unnamed focusables, images without alt, positive tabindex or visible overflow; dialogs fit and close |
+| Lighthouse on login page | Accessibility 1.00, Best Practices 1.00, SEO 1.00 |
+| Backup/restore drill | 13/13 PASS — `pg_dump -Fc` + `pg_restore` into a new disposable DB, 9 table counts identical, restore DB dropped |
+| Browser console | No errors in the responsive run |
+
+Total live checks this phase: **261 backend/API + 130 browser + 13 backup/restore = 404**.
+
+### Remaining limitations (honest)
+
+- Docker CLI is unavailable: Compose startup verification remains blocked; native PostgreSQL/Redis were used instead.
+- Real external email/WhatsApp delivery was not exercised: no disposable provider credentials. Email was verified through the configured `json` transport; WhatsApp was verified only up to explicit unconfigured-provider failure handling.
+- Redis 5 emits a BullMQ version recommendation warning; queues still worked throughout.
+- The 6 moderate NestJS framework advisories are deferred because remediation requires a coordinated major upgrade beyond this hardening phase.
+
+### Verdicts after Phase R
+
+- **Build-ready:** YES — both projects typecheck/build; 156 unit tests, 4/4 E2E, Prisma validation and all live suites pass.
+- **Demo-ready:** YES for local disposable data — 404 live/browser checks pass, including exact viewport emulation and backup/restore.
+- **Production-ready:** NO — 6 moderate framework advisories remain, real external providers and Docker deployment are unverified, and no release pipeline exists.

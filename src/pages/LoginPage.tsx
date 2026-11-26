@@ -103,7 +103,7 @@ export function LoginPage() {
         <p className="relative text-xs text-slate-500">© {new Date().getFullYear()} Enterprise CRM</p>
       </div>
 
-      <div className="relative flex items-center justify-center bg-background px-6 py-12">
+      <main className="relative flex items-center justify-center bg-background px-6 py-12">
         <div className="absolute right-4 top-4">
           <ThemeToggle />
         </div>
@@ -139,7 +139,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                  className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -193,7 +193,7 @@ export function LoginPage() {
             </button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
