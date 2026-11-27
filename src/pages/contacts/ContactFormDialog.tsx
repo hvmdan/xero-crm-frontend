@@ -3,6 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useAuth } from '@/providers/AuthProvider';
+import { CustomFieldsSection } from '@/components/custom-fields/CustomFieldsSection';
+import { useCustomFields } from '@/components/custom-fields/useCustomFields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -43,6 +46,14 @@ export function ContactFormDialog({
   onSaved,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const { hasPermission } = useAuth();
+  const custom = useCustomFields({
+    entity: 'CONTACT',
+    recordId: contact?.id ?? createdId ?? undefined,
+    open,
+    canWrite: hasPermission('settings:write'),
+  });
   const {
     register,
     handleSubmit,
@@ -57,6 +68,7 @@ export function ContactFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setCreatedId(null);
     reset(
       contact
         ? {
@@ -89,15 +101,20 @@ export function ContactFormDialog({
       notes: clean(values.notes),
       isPrimary: values.isPrimary ?? false,
     };
+    if (!custom.validate()) {
+      toast.error('Fix the highlighted custom fields.');
+      return;
+    }
     setBusy(true);
     try {
-      if (contact) {
-        await contactsApi.updateContact(contact.id, payload);
-        toast.success('Contact updated.');
-      } else {
-        await contactsApi.createContact(payload);
-        toast.success('Contact created.');
-      }
+      const existingId = contact?.id ?? createdId;
+      const result = existingId
+        ? await contactsApi.updateContact(existingId, payload)
+        : await contactsApi.createContact(payload);
+      const recordId = result.data.id;
+      setCreatedId(recordId);
+      await custom.save('CONTACT', recordId);
+      toast.success(contact ? 'Contact updated.' : 'Contact created.');
       onSaved();
       onOpenChange(false);
     } catch (error) {
@@ -148,6 +165,14 @@ export function ContactFormDialog({
           <FormField label="Notes" error={errors.notes?.message} className="sm:col-span-2">
             <Textarea rows={3} {...register('notes')} />
           </FormField>
+
+          <CustomFieldsSection
+            fields={custom.fields}
+            draft={custom.draft}
+            errors={custom.errors}
+            disabled={!custom.canWrite}
+            onChange={custom.setField}
+          />
 
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>

@@ -3,6 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useAuth } from '@/providers/AuthProvider';
+import { CustomFieldsSection } from '@/components/custom-fields/CustomFieldsSection';
+import { useCustomFields } from '@/components/custom-fields/useCustomFields';
 import { Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +72,14 @@ export function TaskFormDialog({
   onSaved,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const { hasPermission } = useAuth();
+  const custom = useCustomFields({
+    entity: 'TASK',
+    recordId: task?.id ?? createdId ?? undefined,
+    open,
+    canWrite: hasPermission('settings:write'),
+  });
   const {
     register,
     handleSubmit,
@@ -83,6 +94,7 @@ export function TaskFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setCreatedId(null);
     reset(
       task
         ? {
@@ -125,15 +137,20 @@ export function TaskFormDialog({
         ? { reminders: [{ remindAt: toIso(values.reminderAt)!, channel: values.reminderChannel ?? 'IN_APP' }] }
         : {}),
     };
+    if (!custom.validate()) {
+      toast.error('Fix the highlighted custom fields.');
+      return;
+    }
     setBusy(true);
     try {
-      if (task) {
-        await tasksApi.update(task.id, payload);
-        toast.success('Task updated.');
-      } else {
-        await tasksApi.create(payload);
-        toast.success('Task created.');
-      }
+      const existingId = task?.id ?? createdId;
+      const result = existingId
+        ? await tasksApi.update(existingId, payload)
+        : await tasksApi.create(payload);
+      const recordId = result.data.id;
+      setCreatedId(recordId);
+      await custom.save('TASK', recordId);
+      toast.success(task ? 'Task updated.' : 'Task created.');
       onSaved();
       onOpenChange(false);
     } catch (error) {
@@ -239,6 +256,14 @@ export function TaskFormDialog({
               Reminders are managed separately on the task detail page. Editing a task does not change them.
             </div>
           )}
+
+          <CustomFieldsSection
+            fields={custom.fields}
+            draft={custom.draft}
+            errors={custom.errors}
+            disabled={!custom.canWrite}
+            onChange={custom.setField}
+          />
 
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>

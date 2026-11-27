@@ -3,6 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useAuth } from '@/providers/AuthProvider';
+import { CustomFieldsSection } from '@/components/custom-fields/CustomFieldsSection';
+import { useCustomFields } from '@/components/custom-fields/useCustomFields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -67,6 +70,14 @@ export function DealFormDialog({
   onSaved,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const { hasPermission } = useAuth();
+  const custom = useCustomFields({
+    entity: 'DEAL',
+    recordId: deal?.id ?? createdId ?? undefined,
+    open,
+    canWrite: hasPermission('settings:write'),
+  });
   const {
     register,
     handleSubmit,
@@ -92,6 +103,7 @@ export function DealFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setCreatedId(null);
     reset(
       deal
         ? {
@@ -137,15 +149,20 @@ export function DealFormDialog({
       teamId: clean(values.teamId),
       tagIds: values.tagIds,
     };
+    if (!custom.validate()) {
+      toast.error('Fix the highlighted custom fields.');
+      return;
+    }
     setBusy(true);
     try {
-      if (deal) {
-        await dealsApi.update(deal.id, payload);
-        toast.success('Deal updated.');
-      } else {
-        await dealsApi.create(payload);
-        toast.success('Deal created.');
-      }
+      const existingId = deal?.id ?? createdId;
+      const result = existingId
+        ? await dealsApi.update(existingId, payload)
+        : await dealsApi.create(payload);
+      const recordId = result.data.id;
+      setCreatedId(recordId);
+      await custom.save('DEAL', recordId);
+      toast.success(deal ? 'Deal updated.' : 'Deal created.');
       onSaved();
       onOpenChange(false);
     } catch (error) {
@@ -258,6 +275,14 @@ export function DealFormDialog({
               })}
             </div>
           </div>
+
+          <CustomFieldsSection
+            fields={custom.fields}
+            draft={custom.draft}
+            errors={custom.errors}
+            disabled={!custom.canWrite}
+            onChange={custom.setField}
+          />
 
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>

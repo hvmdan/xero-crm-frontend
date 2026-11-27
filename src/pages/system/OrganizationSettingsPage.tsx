@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Info, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/providers/AuthProvider';
+import { SelectField } from '@/components/common/FormField';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -14,8 +15,9 @@ import { toMessage } from '@/lib/api/client';
 
 export function OrganizationSettingsPage() {
   const queryClient = useQueryClient();
-  const { hasPermission } = useAuth();
+  const { hasPermission, hasRole } = useAuth();
   const canWrite = hasPermission('settings:write');
+  const isAdmin = hasRole('ADMIN') || hasRole('SUPER_ADMIN');
   const [text, setText] = useState('{}');
   const [busy, setBusy] = useState(false);
 
@@ -24,6 +26,25 @@ export function OrganizationSettingsPage() {
   useEffect(() => {
     if (settings.data?.data) setText(JSON.stringify(settings.data.data.settings ?? {}, null, 2));
   }, [settings.data]);
+
+  const visibilityMode = (() => {
+    try {
+      const raw = (JSON.parse(text) as Record<string, unknown>).recordVisibility;
+      const mode = typeof raw === 'string' ? raw : (raw as Record<string, unknown> | undefined)?.mode;
+      return mode === 'TEAM' ? 'TEAM' : 'ALL';
+    } catch {
+      return 'ALL';
+    }
+  })();
+
+  const setVisibilityMode = (mode: string) => {
+    try {
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      setText(JSON.stringify({ ...parsed, recordVisibility: { mode } }, null, 2));
+    } catch {
+      toast.error('Fix the settings JSON before changing visibility.');
+    }
+  };
 
   const save = async () => {
     let parsed: Record<string, unknown>;
@@ -74,6 +95,24 @@ export function OrganizationSettingsPage() {
         <Card>
           <CardHeader><CardTitle className="text-sm">Configuration</CardTitle></CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <p className="text-sm font-medium">Record visibility</p>
+              <SelectField
+                value={visibilityMode}
+                onChange={setVisibilityMode}
+                disabled={!isAdmin || !canWrite}
+                options={[
+                  { value: 'ALL', label: 'All tenant records (default)' },
+                  { value: 'TEAM', label: 'Own, team and unassigned records only' },
+                ]}
+                placeholder="Select mode"
+              />
+              <p className="text-xs text-muted-foreground">
+                {isAdmin
+                  ? 'TEAM mode limits records and related data to their owner, the user’s teams, or unassigned records. Administrators retain access.'
+                  : 'Only administrators can change this setting.'}
+              </p>
+            </div>
             <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               The backend stores an arbitrary JSON settings object. Only keys your tenant already uses should be edited. The API does not define dedicated fields for time zone, locale, branding or communication configuration.

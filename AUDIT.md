@@ -443,3 +443,60 @@ One earlier combined run showed the Phase S queue script failing after many cons
 4. **Maintainable?** Yes — existing module boundaries, DTO validation, permissions and Prisma transactions were preserved.
 5. **Blocks production readiness:** Docker runtime, Redis 6.2+, real SMTP/Meta providers, replay-header adoption by senders, and the visibility/custom-field gaps.
 6. **Phase U focus:** record-level visibility policy, custom-field forms, real provider verification with disposable accounts, Redis 6.2+/Docker runtime validation, and an operational backup schedule.
+
+## Phase U — essential CRM completion
+
+Stable checkpoints preserved: backend `d8ac4ba` → `532c32b`, frontend `bbd6609` → `e36188d`. Both were clean at the start of Phase U. Only disposable local data was used; no remote, push, publish or deployment was performed.
+
+### 1. Visibility policy and architecture
+
+- **Default `ALL`** — if `Tenant.settings.recordVisibility` is absent, null or malformed, behavior is exactly the previous tenant-wide access. No silent behavior change and no migration required.
+- **Opt-in `TEAM`** — row predicate: `ownerId = user.id` OR `teamId IN user.teamIds` OR (`ownerId IS NULL AND teamId IS NULL`). Administrators bypass all restrictions via the existing `isAdministrator(roles)` helper, so no duplicate permission system was introduced.
+- **Team membership** comes from the existing `TeamMember` table, resolved on every request in `JwtStrategy.validate()`; no JWT payload change and settings changes take effect immediately.
+- **Related resources** (contacts, activities, notes, tasks, files, WhatsApp messages) inherit visibility through their Customer/Lead/Deal relation filters, with author/assignee/uploader fallback for unparented rows.
+- **Reports** carry a server-controlled visibility snapshot in the existing `filters` JSON. `fetchData` merges it into deal/lead/customer/task queries, and report metadata/download/update/remove are scoped to the generator or an admin.
+- **Workflow executions** are scoped to `payload.actorId` in TEAM mode; scheduled/system-triggered workflows remain explicit system bypasses.
+- **Settings UI** adds an admin-only visibility selector; non-admins with `settings:write` receive 403 if they attempt to patch `recordVisibility`.
+
+Implementation is one pure helper (`src/common/visibility/visibility.util.ts`) plus optional user parameters on existing services. No new database models, columns, dependencies or permissions were added.
+
+### 2. Modules affected
+
+Backend: `auth/jwt.strategy.ts`, `common/decorators/current-user.decorator.ts`, `common/visibility/*`, customers, leads, deals, contacts, activities, notes, tasks, files, custom-fields settings, whatsapp, reports and workflows services/controllers. Frontend: shared `FormField` select, OrganizationSettingsPage, and the five record dialogs.
+
+### 3. Database changes and migration
+
+None. `Tenant.settings` (existing JSON column) stores `{ "recordVisibility": { "mode": "ALL" | "TEAM" } }`. `npx prisma migrate status` reports: one migration found, **database schema is up to date**. No migration was generated or run.
+
+### 4. Custom-field form coverage
+
+All five backend-supported entities are wired through a shared hook/renderer: CUSTOMER, LEAD, DEAL, CONTACT and TASK. All 11 field types render correct controls; definitions are filtered to active only; stored values load on edit; defaults prefill; required fields are validated client-side and again by the existing server normalization; saves happen after record create/update with the returned entityId. Empty optional values are sent as defined empty strings/arrays so the server can normalize them to JSON null without failing `@IsDefined()`.
+
+Browser verification: required empty submit was blocked with an inline error; a valid submit created a customer and issued one `POST /custom-fields/values` with status 201; the field was then cleaned up.
+
+### 5. Verification
+
+- Backend unit: **42 suites / 231 tests PASS** (Phase T baseline 40 / 222).
+- E2E: **4/4 PASS**.
+- Live API checks: **317 PASS** — tenant 10, resource 30, workflow 40, RBAC 20, files/webhooks 15, Phase P 51, Phase R 95, Phase S queue 5, Phase T security 13, Phase U visibility 16, Phase U custom fields 22.
+- Static Compose/config checks **22/22 PASS**.
+- Frontend typecheck and production build PASS; backend and frontend audits **0 advisories**.
+- Tenant isolation remains enforced: previous cross-tenant tests still pass.
+- Permission regressions: non-admin visibility change returns 403; restricted record returns 404; admin retains full access; default ALL restores tenant-wide access.
+- Infrastructure: PostgreSQL 19 native disposable cluster started and migrations current; API, worker and Vite started and healthy; Docker CLI absent and Redis remains 5.0.14.1 while BullMQ requires 6.2+. Real SMTP/Meta delivery remains untested.
+
+### 6. Remaining limitations
+
+- API keys, scheduled workflows, queue workers and webhook handlers are explicit system actors with full tenant-scoped access; they are not bound to an employee's visibility.
+- Analytics aggregations remain tenant-wide rather than per-user; they are aggregates, not record reads.
+- Some related-resource creation paths validate parent IDs without the user context; read/list and core mutation paths are enforced. Binding every creation path is a follow-up hardening task.
+- The admin custom-field "Manage values" dialog still uses plain string inputs; the new shared renderer can replace it later.
+- Real provider delivery, Docker runtime and Redis 6.2+ remain unverified.
+
+### 7. Updated core CRM completeness
+
+All 20 modules remain as classified in Phase T, except **Custom fields & tags** moves from PARTIAL to **COMPLETE** for the five supported entities, and **Organization settings** gains a real, functioning structured setting (record visibility) while remaining PARTIAL overall because tenant name/plan/status are still managed externally. **API keys & security settings** remains PARTIAL only for scope breadth/rotation UI. No essential workflow gap from Phase T remains unimplemented.
+
+### 8. Verdict
+
+Build-ready: **YES**. Demo-ready for disposable local data: **YES**. Production-ready: **NO** — Docker runtime, Redis 6.2+, real SMTP/Meta providers and system-actor visibility policy still require verification before any production claim.

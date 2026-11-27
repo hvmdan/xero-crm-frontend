@@ -30,17 +30,20 @@ export function SelectField({
   options,
   placeholder = 'Select…',
   id,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: Array<{ value: string; label: string }>;
   placeholder?: string;
   id?: string;
+  disabled?: boolean;
 }) {
   return (
     <select
       id={id}
       value={value}
+      disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
       className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >

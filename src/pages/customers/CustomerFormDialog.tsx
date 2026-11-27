@@ -3,6 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useAuth } from '@/providers/AuthProvider';
+import { CustomFieldsSection } from '@/components/custom-fields/CustomFieldsSection';
+import { useCustomFields } from '@/components/custom-fields/useCustomFields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -50,6 +53,14 @@ interface Props {
 
 export function CustomerFormDialog({ open, onOpenChange, customer, users, teams, tags, onSaved }: Props) {
   const [busy, setBusy] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const { hasPermission } = useAuth();
+  const custom = useCustomFields({
+    entity: 'CUSTOMER',
+    recordId: customer?.id ?? createdId ?? undefined,
+    open,
+    canWrite: hasPermission('settings:write'),
+  });
   const {
     register,
     handleSubmit,
@@ -63,6 +74,7 @@ export function CustomerFormDialog({ open, onOpenChange, customer, users, teams,
 
   useEffect(() => {
     if (!open) return;
+    setCreatedId(null);
     reset(
       customer
         ? {
@@ -101,15 +113,20 @@ export function CustomerFormDialog({ open, onOpenChange, customer, users, teams,
       teamId: clean(values.teamId),
       tagIds: values.tagIds,
     };
+    if (!custom.validate()) {
+      toast.error('Fix the highlighted custom fields.');
+      return;
+    }
     setBusy(true);
     try {
-      if (customer) {
-        await customersApi.update(customer.id, payload);
-        toast.success('Customer updated.');
-      } else {
-        await customersApi.create(payload);
-        toast.success('Customer created.');
-      }
+      const existingId = customer?.id ?? createdId;
+      const result = existingId
+        ? await customersApi.update(existingId, payload)
+        : await customersApi.create(payload);
+      const recordId = result.data.id;
+      setCreatedId(recordId);
+      await custom.save('CUSTOMER', recordId);
+      toast.success(customer ? 'Customer updated.' : 'Customer created.');
       onSaved();
       onOpenChange(false);
     } catch (error) {
@@ -231,6 +248,14 @@ export function CustomerFormDialog({ open, onOpenChange, customer, users, teams,
               )}
             </div>
           </div>
+
+          <CustomFieldsSection
+            fields={custom.fields}
+            draft={custom.draft}
+            errors={custom.errors}
+            disabled={!custom.canWrite}
+            onChange={custom.setField}
+          />
 
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>

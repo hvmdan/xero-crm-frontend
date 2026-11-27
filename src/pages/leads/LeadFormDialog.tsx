@@ -3,6 +3,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
+import { useAuth } from '@/providers/AuthProvider';
+import { CustomFieldsSection } from '@/components/custom-fields/CustomFieldsSection';
+import { useCustomFields } from '@/components/custom-fields/useCustomFields';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,6 +60,14 @@ export function LeadFormDialog({
   onSaved,
 }: Props) {
   const [busy, setBusy] = useState(false);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const { hasPermission } = useAuth();
+  const custom = useCustomFields({
+    entity: 'LEAD',
+    recordId: lead?.id ?? createdId ?? undefined,
+    open,
+    canWrite: hasPermission('settings:write'),
+  });
   const {
     register,
     handleSubmit,
@@ -69,6 +80,7 @@ export function LeadFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setCreatedId(null);
     reset(
       lead
         ? {
@@ -105,15 +117,20 @@ export function LeadFormDialog({
       customerId: clean(values.customerId),
       tagIds: values.tagIds,
     };
+    if (!custom.validate()) {
+      toast.error('Fix the highlighted custom fields.');
+      return;
+    }
     setBusy(true);
     try {
-      if (lead) {
-        await leadsApi.update(lead.id, payload);
-        toast.success('Lead updated.');
-      } else {
-        await leadsApi.create(payload);
-        toast.success('Lead created.');
-      }
+      const existingId = lead?.id ?? createdId;
+      const result = existingId
+        ? await leadsApi.update(existingId, payload)
+        : await leadsApi.create(payload);
+      const recordId = result.data.id;
+      setCreatedId(recordId);
+      await custom.save('LEAD', recordId);
+      toast.success(lead ? 'Lead updated.' : 'Lead created.');
       onSaved();
       onOpenChange(false);
     } catch (error) {
@@ -231,6 +248,14 @@ export function LeadFormDialog({
               automatically qualified by the server.
             </span>
           </div>
+
+          <CustomFieldsSection
+            fields={custom.fields}
+            draft={custom.draft}
+            errors={custom.errors}
+            disabled={!custom.canWrite}
+            onChange={custom.setField}
+          />
 
           <DialogFooter className="sm:col-span-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
