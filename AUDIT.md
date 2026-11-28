@@ -499,4 +499,37 @@ All 20 modules remain as classified in Phase T, except **Custom fields & tags** 
 
 ### 8. Verdict
 
-Build-ready: **YES**. Demo-ready for disposable local data: **YES**. Production-ready: **NO** — Docker runtime, Redis 6.2+, real SMTP/Meta providers and system-actor visibility policy still require verification before any production claim.
+Build-ready: **YES**. Demo-ready for disposable local data: **YES**. Production-ready: **NO**
+
+## Phase W1 — release blocker resolution
+
+Baseline verified: backend `06f227f`, frontend `6814a2d`, both clean on `master` with no remotes. No history was rewritten and nothing was published.
+
+### Blocker results
+
+| Blocker | Status | Evidence |
+|---|---|---|
+| Name/trademark | EXTERNAL ACTION REQUIRED | `docs/NAME_AND_TRADEMARK_REVIEW.md`: Xero Limited claims the "Xero" mark for accounting software; public repositories and npm packages already use xero-crm/xero names; no legal clearance obtained |
+| MIT ownership | EXTERNAL ACTION REQUIRED | `docs/LICENSE_OWNERSHIP_REVIEW.md`: standard MIT text with placeholder holder/year; Git author metadata is not ownership evidence |
+| Linux install | NOT VERIFIED | `docs/verification/LINUX_INSTALLATION.md`: no usable Linux distribution via WSL |
+| macOS install | NOT VERIFIED | `docs/verification/MACOS_INSTALLATION.md`: no macOS host |
+| Docker runtime | NOT VERIFIED | `docs/verification/DOCKER_RUNTIME.md`: Docker CLI absent; static review only |
+| Redis 6.2+ | NOT VERIFIED | `docs/verification/REDIS_COMPATIBILITY.md`: local Redis 5; Redis 7 provisioning failed |
+| SMTP | VERIFIED (local disposable) | `docs/verification/SMTP_VERIFICATION.md`: local SMTP receiver, 10/10 checks, no external credentials |
+| WhatsApp/Meta | EXTERNAL ACTION REQUIRED | `docs/verification/WHATSAPP_META_VERIFICATION.md`: no disposable Meta credentials |
+
+### Security follow-up and defect fix
+
+`docs/SECURITY_FOLLOWUP_W1.md` classifies all six Phase U limitations. Five are intentional system-actor or aggregate behaviors and remain documented without new privileges. One genuine defect was fixed: related-resource creation paths validated parent IDs by tenant only, so a TEAM-mode user could attach contacts, notes, tasks, activities, files, custom-field values, email or WhatsApp records to an invisible customer/lead/deal. `visibleParentWhere()` now applies the existing visibility predicate in eight services, with optional user context supplied by controllers. System actors remain tenant-wide by design; no new permission framework or schema was introduced.
+
+Regression `scripts/local-phase-w1-security.mjs`: **14/14 PASS**.
+
+### Exact changes
+
+Backend: `package.json` (license metadata `MIT`), `src/common/visibility/visibility.util.ts`, the activities/contacts/custom-fields/email/files/notes/tasks/whatsapp services and controllers, review/verification/checklist docs and the Phase W1 security smoke. Frontend: `package.json` license metadata plus mirrored review/verification/checklist documents. No migrations, no new dependencies.
+
+### Verification and verdicts
+
+Backend: build PASS, Prisma validation PASS, 42 suites / 231 tests PASS, E2E 4/4 PASS, audit 0 advisories. Frontend: typecheck PASS, build PASS, audit 0 advisories. Secret scan: 0 suspicious blobs in both histories. Live W1 security: 14/14.
+
+Build-ready: YES. Windows install-ready: YES (Phase V fresh clone). Linux/macOS install-ready: NOT VERIFIED. Docker-ready: NOT VERIFIED. Redis-compatible on 6.2+: NOT VERIFIED. Provider-verified: PARTIAL (local SMTP only). Security-reviewed: YES with documented limitations. Public-repository-ready: NO. Production-ready: NO. — Docker runtime, Redis 6.2+, real SMTP/Meta providers and system-actor visibility policy still require verification before any production claim.
