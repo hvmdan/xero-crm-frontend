@@ -40,7 +40,7 @@ Local preparation only. Do not create a GitHub remote, push, publish or deploy a
 - [x] Backend unit tests, E2E, build, Prisma validation and fresh audits after Phase W1 changes.
 - [x] Local SMTP verification (10/10).
 - [x] Related-resource visibility regression (14/14).
-- [x] Vitest + Testing Library test runner added with unit and component tests (`npm test`, 83 tests across 7 files).
+- [x] Vitest + Testing Library test runner added with unit and component tests (`npm test`, 102 tests across 9 files).
 - [x] Frontend `Dockerfile` + nginx config added and wired as an optional Compose `web` service (unverified: no Docker in the preparation environment).
 - [ ] Linux/macOS fresh-checkout execution.
 - [ ] Docker Compose runtime test.

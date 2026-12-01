@@ -10,7 +10,7 @@ All notable changes to Xero CRM are documented here. This file uses an "Unreleas
 - Completed repository secret/history scan; no probable real secrets were found in tracked history.
 - Documented Xero CRM name/trademark clearance as a public-release blocker.
 - Added a Vitest + Testing Library test runner (`npm test`) with unit tests for `src/lib/utils.ts` and component tests for the shared `DataTable`.
-- Extended the unit suite to the API client (token/auth handling and 401 refresh), custom-field validation/conversion, calendar math and analytics range resolution; upgraded Vitest to v5, which clears all npm audit advisories.
+- Extended the unit suite to the API client (token/auth handling and 401 refresh), custom-field validation/conversion, calendar math, analytics range resolution and the security surfaces (session restoration, permission/role resolution, the route guard and auth provider lifecycle); upgraded Vitest to v5, which clears all npm audit advisories.
 
 ## Phase U — essential CRM completion
 
