@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/dashboard/Panel';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { AiInsightsPanel } from '@/components/ai/AiInsightsPanel';
 import { DealFormDialog } from './DealFormDialog';
 import { CloseDealDialog } from './CloseDealDialog';
 import { dealsApi, pipelinesApi, type Deal } from '@/lib/api/sales';
@@ -275,6 +276,8 @@ export function DealDetailsPage() {
           )}
         </CardContent>
       </Card>
+
+      {hasPermission('ai:write') && <AiInsightsPanel entityType="deal" entityId={record.id} />}
 
       <DealFormDialog
         open={editing}

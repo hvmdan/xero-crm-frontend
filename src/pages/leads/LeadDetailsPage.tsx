@@ -34,6 +34,7 @@ import { FormField } from '@/components/common/FormField';
 import { LeadFormDialog } from './LeadFormDialog';
 import { ConvertLeadDialog } from './ConvertLeadDialog';
 import { ScoreBadge } from './LeadsPage';
+import { AiInsightsPanel } from '@/components/ai/AiInsightsPanel';
 import { leadsApi, type ConvertResult, type Lead } from '@/lib/api/leads';
 import { associationsApi } from '@/lib/api/associations';
 import { customersApi } from '@/lib/api/customers';
@@ -374,6 +375,8 @@ export function LeadDetailsPage() {
           )}
         </CardContent>
       </Card>
+
+      {hasPermission('ai:write') && <AiInsightsPanel entityType="lead" entityId={record.id} />}
 
       <LeadFormDialog
         open={editing}

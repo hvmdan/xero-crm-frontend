@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/dashboard/Panel';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { AiInsightsPanel } from '@/components/ai/AiInsightsPanel';
 import { CustomerFormDialog } from './CustomerFormDialog';
 import { ContactFormDialog } from '@/pages/contacts/ContactFormDialog';
 import { customersApi } from '@/lib/api/customers';
@@ -304,6 +305,8 @@ export function CustomerDetailsPage() {
           )}
         </CardContent>
       </Card>
+
+      {hasPermission('ai:write') && <AiInsightsPanel entityType="customer" entityId={record.id} />}
 
       <CustomerFormDialog
         open={editing}

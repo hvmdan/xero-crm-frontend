@@ -68,7 +68,7 @@ The SPA depends on backend endpoints and permissions. Module boundaries, record 
 - Real SMTP and Meta delivery are unverified.
 - API keys, scheduled workflows, workers and webhooks are tenant-wide system actors.
 - Some related-resource creation paths need stronger user-context enforcement; analytics remain tenant-wide aggregates.
-- AI endpoints are not implemented; deterministic lead scoring is backend-only.
+- AI insights use the backend's deterministic, rule-based endpoints (`ai:write` permission); no external AI provider is called.
 
 ## Contributing and security
 
