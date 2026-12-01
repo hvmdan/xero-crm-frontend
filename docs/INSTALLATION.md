@@ -141,10 +141,11 @@ Frontend:
 ```bash
 cd ../crm-frontend
 npm run typecheck
+npm test
 npm run build
 ```
 
-There is no frontend test runner; verification uses typecheck, build and local browser smoke scripts from the backend repository.
+`npm test` runs the Vitest suite. Verification combines typecheck, unit/component tests and the production build.
 
 ## Stopping services
 

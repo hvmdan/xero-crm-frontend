@@ -9,6 +9,7 @@ All notable changes to Xero CRM are documented here. This file uses an "Unreleas
 - Added MIT license with ownership placeholder, `.env.example` templates, architecture/installation/configuration/database/API/authentication/multi-tenancy/permissions/deployment/backup/troubleshooting documentation, contribution standards, code of conduct, security policy, issue/PR templates and changelog.
 - Completed repository secret/history scan; no probable real secrets were found in tracked history.
 - Documented Xero CRM name/trademark clearance as a public-release blocker.
+- Added a Vitest + Testing Library test runner (`npm test`) with unit tests for `src/lib/utils.ts` and component tests for the shared `DataTable`.
 
 ## Phase U — essential CRM completion
 

@@ -36,11 +36,12 @@ Windows CMD: `copy .env.example .env`. Stop the dev server with `Ctrl+C`.
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 npm audit --audit-level=moderate
 ```
 
-There is no frontend test runner; verification uses typecheck, production build and the backend's local browser smoke scripts. See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Verification runs the Vitest unit/component tests, a TypeScript typecheck and a production build. See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Configuration
 
@@ -75,4 +76,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CODE_OF_
 
 ## License
 
-MIT; see [LICENSE](LICENSE). Ownership is a documented placeholder pending confirmation. Third-party dependencies remain under their own licenses, and this project grants no rights to third-party trademarks.
+MIT; see [LICENSE](LICENSE). Copyright (c) 2026 hvmdan1. Third-party dependencies remain under their own licenses, and this project grants no rights to third-party trademarks.
