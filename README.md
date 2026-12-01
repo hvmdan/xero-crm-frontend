@@ -32,6 +32,19 @@ Open `http://localhost:5173`. The backend must be running at `http://localhost:3
 
 Windows CMD: `copy .env.example .env`. Stop the dev server with `Ctrl+C`.
 
+## Run with Docker
+
+This repository ships a production `Dockerfile` (multi-stage build served by nginx). The backend repository's `docker-compose.yml` exposes it as an optional `web` service, so with this repo cloned alongside `CRM/`:
+
+```bash
+# from the CRM/ directory
+docker compose --profile web up
+```
+
+The SPA is served on `http://localhost:8080` and calls the API at `VITE_API_BASE_URL`, which is baked into the image at build time (default `http://localhost:3000/api/v1`). Add `http://localhost:8080` to the backend `FRONTEND_URL` so CORS allows the browser origin.
+
+> Docker was not available in the preparation environment, so the image and `web` service have not been built or run; treat them as unverified.
+
 ## Verification
 
 ```bash
@@ -64,7 +77,7 @@ The SPA depends on backend endpoints and permissions. Module boundaries, record 
 ## Known limitations
 
 - Access tokens are memory-only; reloading requires re-login.
-- Docker Compose has no frontend container; run Vite locally.
+- A `Dockerfile` and Compose `web` service exist but are unverified: Docker was unavailable in the preparation environment.
 - Real SMTP and Meta delivery are unverified.
 - API keys, scheduled workflows, workers and webhooks are tenant-wide system actors.
 - Some related-resource creation paths need stronger user-context enforcement; analytics remain tenant-wide aggregates.

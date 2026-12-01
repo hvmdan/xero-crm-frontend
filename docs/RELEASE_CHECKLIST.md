@@ -41,6 +41,7 @@ Local preparation only. Do not create a GitHub remote, push, publish or deploy a
 - [x] Local SMTP verification (10/10).
 - [x] Related-resource visibility regression (14/14).
 - [x] Vitest + Testing Library test runner added with unit and component tests (`npm test`, 14 tests).
+- [x] Frontend `Dockerfile` + nginx config added and wired as an optional Compose `web` service (unverified: no Docker in the preparation environment).
 - [ ] Linux/macOS fresh-checkout execution.
 - [ ] Docker Compose runtime test.
 - [ ] Redis 6.2+ job lifecycle test.
