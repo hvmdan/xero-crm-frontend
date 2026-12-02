@@ -48,7 +48,7 @@ docker compose --profile web up
 
 The SPA is served on `http://localhost:8080` and calls the API at `VITE_API_BASE_URL`, which is baked into the image at build time (default `http://localhost:3000/api/v1`). Add `http://localhost:8080` to the backend `FRONTEND_URL` so CORS allows the browser origin.
 
-> Docker was not available in the preparation environment, so the image and `web` service have not been built or run; treat them as unverified.
+> The image and the Compose `web` service have been built and run locally on Windows; the SPA is served on port 8080 and the login flow was verified end to end.
 
 ## Verification
 
@@ -83,7 +83,6 @@ The SPA depends on backend endpoints and permissions. Module boundaries, record 
 ## Known limitations
 
 - Access tokens are memory-only; reloading requires re-login.
-- A `Dockerfile` and Compose `web` service exist but are unverified: Docker was unavailable in the preparation environment.
 - Real SMTP and Meta delivery are unverified.
 - API keys, scheduled workflows, workers and webhooks are tenant-wide system actors.
 - Some related-resource creation paths need stronger user-context enforcement; analytics remain tenant-wide aggregates.
