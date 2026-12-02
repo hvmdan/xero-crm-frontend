@@ -32,7 +32,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           E
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold tracking-tight">Enterprise CRM</p>
+          <p className="truncate text-sm font-semibold tracking-tight">Xero CRM</p>
           <p className="truncate text-[11px] text-sidebar-muted">Workspace</p>
         </div>
       </div>

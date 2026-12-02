@@ -1,5 +1,10 @@
 # Xero CRM — Frontend
 
+[![Frontend CI](https://github.com/hvmdan/xero-crm-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/hvmdan/xero-crm-frontend/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
+[![React 18](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev)
+
 React 18 + TypeScript + Vite SPA for the Xero CRM backend. This repository is one half of the project; clone `CRM/` alongside it.
 
 > **Name and trademark:** "Xero CRM" is a working project name requiring trademark clearance before public release. This project is independent and is not affiliated with or endorsed by Xero Limited.
@@ -73,6 +78,7 @@ The SPA depends on backend endpoints and permissions. Module boundaries, record 
 - [Deployment](docs/DEPLOYMENT.md)
 - [Backup and restore](docs/BACKUP_RESTORE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Release process](RELEASING.md)
 
 ## Known limitations
 

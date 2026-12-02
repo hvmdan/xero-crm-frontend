@@ -4,6 +4,15 @@ All notable changes to Xero CRM are documented here. This file uses an "Unreleas
 
 ## Unreleased
 
+### Enterprise hardening (2026-12-03)
+
+- Backend CI now runs migrations and E2E against live PostgreSQL/Redis; this repository's CI still covers typecheck, tests, build and audit.
+- Aligned the visible product name with the "Xero CRM" project name in the app shell, login page and page metadata.
+- Refreshed the tracking documentation.
+- Added a `v*`-tagged release workflow (`release.yml`) and `RELEASING.md`.
+- Code-split the production bundle by dependency group (react, router, query, forms, charts, radix, icons, socket) instead of one vendor chunk, cutting the largest chunk from ~1 MB to ~345 kB.
+- Added README badges and a release-process link.
+
 ### Prepared for open-source release
 
 - Added MIT license with ownership placeholder, `.env.example` templates, architecture/installation/configuration/database/API/authentication/multi-tenancy/permissions/deployment/backup/troubleshooting documentation, contribution standards, code of conduct, security policy, issue/PR templates and changelog.

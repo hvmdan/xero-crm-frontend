@@ -69,7 +69,7 @@ export function LoginPage() {
             E
           </div>
           <div>
-            <p className="font-semibold tracking-tight">Enterprise CRM</p>
+            <p className="font-semibold tracking-tight">Xero CRM</p>
             <p className="text-xs text-slate-400">Sales workspace</p>
           </div>
         </div>
@@ -100,7 +100,7 @@ export function LoginPage() {
             </li>
           </ul>
         </div>
-        <p className="relative text-xs text-slate-500">© {new Date().getFullYear()} Enterprise CRM</p>
+        <p className="relative text-xs text-slate-500">© {new Date().getFullYear()} Xero CRM</p>
       </div>
 
       <main className="relative flex items-center justify-center bg-background px-6 py-12">

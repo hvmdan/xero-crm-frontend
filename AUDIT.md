@@ -2,10 +2,10 @@
 
 ## Scope and paths (confirmed)
 
-- Backend: `C:\Users\BEST BUY COMPUTERS\OneDrive\Pictures\Desktop\web\CRM` (NestJS 10, Prisma 5, PostgreSQL, Redis, BullMQ).
+- Backend: `C:\Users\BEST BUY COMPUTERS\OneDrive\Pictures\Desktop\web\CRM` (NestJS 11, Prisma 5, PostgreSQL, Redis, BullMQ).
 - Frontend: `C:\Users\BEST BUY COMPUTERS\OneDrive\Pictures\Desktop\web\crm-frontend` (React 18, Vite 6, TanStack Query 5).
-- Neither directory is a Git repository; `git status` fails in both. No user changes could be inspected or discarded.
-- No `.env` files exist in either project. Only `.env.example` files are present.
+- Both directories are Git repositories and are pushed to GitHub (`hvmdan/xero-crm-backend`, `hvmdan/xero-crm-frontend`). The phase tables below are historical snapshots; see the latest phase for current results.
+- Each project has a local `.env` (gitignored, never committed) alongside a committed `.env.example` template.
 
 ## Environment blockers
 
@@ -530,6 +530,6 @@ Backend: `package.json` (license metadata `MIT`), `src/common/visibility/visibil
 
 ### Verification and verdicts
 
-Backend: build PASS, Prisma validation PASS, 44 suites / 246 tests PASS, E2E 4/4 PASS, audit 0 advisories. Frontend: typecheck PASS, build PASS, audit 0 advisories. Secret scan: 0 suspicious blobs in both histories. Live W1 security: 19/19.
+Backend: build PASS, Prisma validation PASS, 44 suites / 248 tests PASS, E2E 4/4 PASS, audit 0 advisories. Frontend: 127 Vitest tests PASS, typecheck PASS, build PASS, audit 0 advisories. Secret scan: 0 suspicious blobs in both histories. Live W1 security: 19/19.
 
 Build-ready: YES. Windows install-ready: YES (Phase V fresh clone). Linux/macOS install-ready: NOT VERIFIED. Docker-ready: NOT VERIFIED. Redis-compatible on 6.2+: NOT VERIFIED. Provider-verified: PARTIAL (local SMTP only). Security-reviewed: YES with documented limitations. Public-repository-ready: NO. Production-ready: NO. — Docker runtime, Redis 6.2+, real SMTP/Meta providers and system-actor visibility policy still require verification before any production claim.
