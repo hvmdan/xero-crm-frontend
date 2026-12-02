@@ -5,6 +5,8 @@
 [![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
 [![React 18](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev)
 
+![Xero CRM — dashboard](docs/screenshots/dashboard.jpg)
+
 React 18 + TypeScript + Vite SPA for the Xero CRM backend. This repository is one half of the project; clone `CRM/` alongside it.
 
 > **Name and trademark:** "Xero CRM" is a working project name requiring trademark clearance before public release. This project is independent and is not affiliated with or endorsed by Xero Limited.
@@ -15,6 +17,25 @@ React 18 + TypeScript + Vite SPA for the Xero CRM backend. This repository is on
 - Provides dashboards, customers/contacts, leads, pipelines/deals, tasks, activities, calendar, notifications, email, WhatsApp, files, analytics, reports, workflows, audit logs, custom fields, tags, organization settings, API keys and security settings.
 - Renders custom fields dynamically on Customer, Lead, Deal, Contact and Task forms.
 - Reflects the backend owner/team record visibility policy through the records returned by the API.
+
+## Screenshots
+
+Screenshots are captured from the running application, using the seeded demo data — not real customer records.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/login.jpg" alt="Sign in"><br><sub>Sign in</sub></td>
+    <td width="50%"><img src="docs/screenshots/customers.jpg" alt="Customers"><br><sub>Customers</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/deals.jpg" alt="Deals pipeline"><br><sub>Deals pipeline</sub></td>
+    <td width="50%"><img src="docs/screenshots/leads.jpg" alt="Leads"><br><sub>Leads</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/reports.jpg" alt="Reports"><br><sub>Reports</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Stack
 
