@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,6 +29,10 @@ interface InsightsResult {
 
 export function AiInsightsPanel({ entityType, entityId }: { entityType: AiEntityType; entityId: string }) {
   const [result, setResult] = useState<InsightsResult | null>(null);
+
+  useEffect(() => {
+    setResult(null);
+  }, [entityType, entityId]);
 
   const mutation = useMutation({
     mutationFn: async (): Promise<InsightsResult> => {

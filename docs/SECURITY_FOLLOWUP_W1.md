@@ -22,9 +22,9 @@ Actual behavior: inbound webhook handlers resolve a tenant by phone number/subsc
 
 Actual behavior before this phase: read/list paths respected TEAM visibility, but creation paths for contacts, notes, tasks, activities, files, custom-field values, email links and WhatsApp links validated parent IDs with `tenantId` only. In TEAM mode, a user could therefore attach a record to a customer/lead/deal they could not view. This was a genuine cross-team authorization defect, not cross-tenant.
 
-Correction: `visibleParentWhere()` in `src/common/visibility/visibility.util.ts` is now applied to parent-ID validation in all eight services; optional `user` parameters are supplied by controllers. System actors (API-key/external and queue paths) pass no user and retain existing tenant-wide behavior. No new permission framework or database column was introduced.
+Correction: `visibleParentWhere()` in `src/common/visibility/visibility.util.ts` is now applied to parent-ID validation in all eight services; optional `user` parameters are supplied by controllers. A manual follow-up review found three remaining mutation gaps that the first regression did not cover: Activity `update`/`remove` and Note `remove` still ignored the user context. Those methods now use visibility-scoped `findOne`, and controllers pass the user. System actors (API-key/external and queue paths) pass no user and retain existing tenant-wide behavior. No new permission framework or database column was introduced.
 
-Regression: `scripts/local-phase-w1-security.mjs` created two teams/users, enabled TEAM mode and verified that all eight creation attempts against an invisible customer are denied while creation against a visible record still succeeds: **14/14 PASS**.
+Regression: `scripts/local-phase-w1-security.mjs` created two teams/users, enabled TEAM mode and verified that eight creation attempts, four update/delete attempts against invisible related records, and visible-record creation behave correctly: **19/19 PASS**.
 
 ## 6. Tenant-wide analytics
 

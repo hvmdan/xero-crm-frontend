@@ -15,7 +15,7 @@ The backend repository provides `docker-compose.yml` with:
 | `app` | built from `Dockerfile` | API on `${PORT:-3000}`; waits for postgres, redis and migration completion; HTTP healthcheck with 40s start period |
 | `worker` | built from `Dockerfile` | BullMQ worker; no HTTP port; healthcheck explicitly disabled |
 
-No frontend container is provided. Run Vite locally or serve the built SPA separately.
+An optional `web` Compose profile builds the frontend image from this repository's Dockerfile and serves it with nginx on port 8080. Vite can still be run locally for development. Docker runtime verification remains outstanding.
 
 ## Environment and secrets
 

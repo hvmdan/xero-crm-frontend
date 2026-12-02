@@ -86,5 +86,5 @@ export function useCustomFields({ entity, recordId, open, canWrite = false }: Op
     [canWrite, canRead, payload],
   );
 
-  return { fields, draft, errors, canRead, canWrite, setField, validate, save };
+  return { fields, draft, errors, canRead, canWrite, setField, validate, payload, save };
 }

@@ -522,7 +522,7 @@ Baseline verified: backend `06f227f`, frontend `6814a2d`, both clean on `master`
 
 `docs/SECURITY_FOLLOWUP_W1.md` classifies all six Phase U limitations. Five are intentional system-actor or aggregate behaviors and remain documented without new privileges. One genuine defect was fixed: related-resource creation paths validated parent IDs by tenant only, so a TEAM-mode user could attach contacts, notes, tasks, activities, files, custom-field values, email or WhatsApp records to an invisible customer/lead/deal. `visibleParentWhere()` now applies the existing visibility predicate in eight services, with optional user context supplied by controllers. System actors remain tenant-wide by design; no new permission framework or schema was introduced.
 
-Regression `scripts/local-phase-w1-security.mjs`: **14/14 PASS**.
+A manual follow-up review found and fixed four defects: Activity update/delete, Note delete, a contact-relation predicate bug in `relatedVisibilityWhere()`, and a queue enqueue hang when Redis is unavailable (now fail-fast 503). Regression `scripts/local-phase-w1-security.mjs`: **19/19 PASS**, including three new queue-service unit tests and a live 503-in-140-ms probe.
 
 ### Exact changes
 
@@ -530,6 +530,6 @@ Backend: `package.json` (license metadata `MIT`), `src/common/visibility/visibil
 
 ### Verification and verdicts
 
-Backend: build PASS, Prisma validation PASS, 42 suites / 231 tests PASS, E2E 4/4 PASS, audit 0 advisories. Frontend: typecheck PASS, build PASS, audit 0 advisories. Secret scan: 0 suspicious blobs in both histories. Live W1 security: 14/14.
+Backend: build PASS, Prisma validation PASS, 44 suites / 246 tests PASS, E2E 4/4 PASS, audit 0 advisories. Frontend: typecheck PASS, build PASS, audit 0 advisories. Secret scan: 0 suspicious blobs in both histories. Live W1 security: 19/19.
 
 Build-ready: YES. Windows install-ready: YES (Phase V fresh clone). Linux/macOS install-ready: NOT VERIFIED. Docker-ready: NOT VERIFIED. Redis-compatible on 6.2+: NOT VERIFIED. Provider-verified: PARTIAL (local SMTP only). Security-reviewed: YES with documented limitations. Public-repository-ready: NO. Production-ready: NO. — Docker runtime, Redis 6.2+, real SMTP/Meta providers and system-actor visibility policy still require verification before any production claim.

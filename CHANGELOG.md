@@ -11,6 +11,8 @@ All notable changes to Xero CRM are documented here. This file uses an "Unreleas
 - Documented Xero CRM name/trademark clearance as a public-release blocker.
 - Added a Vitest + Testing Library test runner (`npm test`) with unit tests for `src/lib/utils.ts` and component tests for the shared `DataTable`.
 - Extended the unit suite to the API client (token/auth handling and 401 refresh), custom-field validation/conversion, calendar math, analytics range resolution, dashboard formatting/range resolution, theme persistence, and the security surfaces (session restoration, permission/role resolution, the route guard and auth provider lifecycle); upgraded Vitest to v5, which clears all npm audit advisories.
+- Phase X: added a deterministic, rule-based AI insights panel on Lead, Customer and Deal detail pages; added a production frontend image (nginx, non-root, SPA fallback) and an optional `web` Compose profile; confirmed the MIT copyright holder as `hvmdan1` (2026).
+- Manual audit follow-up: exposed `payload()` from the custom-fields hook for hook testing, cleared stale AI insights when the record changes, hardened nginx error-response headers, and overrode `ws` to clear socket.io advisories.
 
 ## Phase U — essential CRM completion
 

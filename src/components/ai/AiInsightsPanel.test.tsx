@@ -55,6 +55,35 @@ describe('AiInsightsPanel', () => {
     expect(scoreLead).toHaveBeenCalledWith('lead-1');
   });
 
+  it('clears stale insights when the record changes', async () => {
+    recommend.mockResolvedValue({
+      data: { entityType: 'lead', entityId: 'lead-1', recommendations: [] },
+    });
+    scoreLead.mockResolvedValue({
+      data: {
+        leadId: 'lead-1',
+        score: 82,
+        rationale: 'Strong fit',
+        factors: [],
+        previousScore: null,
+      },
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const panel = (entityId: string) => (
+      <QueryClientProvider client={queryClient}>
+        <AiInsightsPanel entityType="lead" entityId={entityId} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(panel('lead-1'));
+    await userEvent.click(screen.getByRole('button', { name: /analyze/i }));
+    expect(await screen.findByText('82')).toBeInTheDocument();
+
+    rerender(panel('lead-2'));
+    expect(screen.getByText(/Run the analysis to generate/i)).toBeInTheDocument();
+    expect(screen.queryByText('82')).not.toBeInTheDocument();
+  });
+
   it('renders customer summarization', async () => {
     recommend.mockResolvedValue({
       data: { entityType: 'customer', entityId: 'cust-1', recommendations: [] },
