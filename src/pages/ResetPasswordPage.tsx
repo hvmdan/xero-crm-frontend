@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { authApi } from '@/lib/api/auth';
 import { toMessage } from '@/lib/api/client';
+import { AuroraBackground } from '@/components/layout/AuroraBackground';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,8 +30,9 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center px-6 py-12">
-      <Card className="w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center px-6 py-12">
+      <AuroraBackground variant="auth" />
+      <Card className="animate-fade-up w-full max-w-md">
         <CardHeader>
           <CardTitle>Choose a new password</CardTitle>
           <CardDescription>Minimum 8 characters with upper and lower case letters and a number.</CardDescription>
@@ -44,7 +46,7 @@ export function ResetPasswordPage() {
             <Label htmlFor="password">New password</Label>
             <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
           </div>
-          <Button className="w-full" disabled={busy || !token || !password} onClick={() => void submit()}>
+          <Button variant="aurora" className="w-full" disabled={busy || !token || !password} onClick={() => void submit()}>
             {busy ? 'Updating…' : 'Update password'}
           </Button>
         </CardContent>

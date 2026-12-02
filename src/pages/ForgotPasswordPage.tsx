@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { authApi } from '@/lib/api/auth';
 import { toMessage } from '@/lib/api/client';
+import { AuroraBackground } from '@/components/layout/AuroraBackground';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,8 +30,9 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center px-6 py-12">
-      <Card className="w-full max-w-md">
+    <div className="relative flex min-h-screen items-center justify-center px-6 py-12">
+      <AuroraBackground variant="auth" />
+      <Card className="animate-fade-up w-full max-w-md">
         <CardHeader>
           <CardTitle>Reset password</CardTitle>
           <CardDescription>We will email a one-hour reset link to your account.</CardDescription>
@@ -50,7 +52,7 @@ export function ForgotPasswordPage() {
                 <Label htmlFor="tenantSlug">Tenant slug <span className="font-normal text-muted-foreground">(optional)</span></Label>
                 <Input id="tenantSlug" value={tenantSlug} onChange={(event) => setTenantSlug(event.target.value)} />
               </div>
-              <Button className="w-full" disabled={busy || !email} onClick={() => void submit()}>
+              <Button variant="aurora" className="w-full" disabled={busy || !email} onClick={() => void submit()}>
                 {busy ? 'Sending…' : 'Send reset link'}
               </Button>
             </>

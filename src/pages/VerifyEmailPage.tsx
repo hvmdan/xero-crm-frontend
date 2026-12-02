@@ -4,6 +4,7 @@ import { MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { authApi } from '@/lib/api/auth';
 import { toMessage } from '@/lib/api/client';
+import { AuroraBackground } from '@/components/layout/AuroraBackground';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,8 +35,9 @@ export function VerifyEmailPage() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center px-6 py-12">
-      <Card className="w-full max-w-md animate-fade-in">
+    <div className="relative flex min-h-screen items-center justify-center px-6 py-12">
+      <AuroraBackground variant="auth" />
+      <Card className="animate-fade-up w-full max-w-md">
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <MailCheck className="h-5 w-5" />
@@ -49,7 +51,7 @@ export function VerifyEmailPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {verified ? (
-            <Button className="w-full" onClick={() => navigate('/dashboard')}>
+            <Button variant="aurora" className="w-full" onClick={() => navigate('/dashboard')}>
               Go to dashboard
             </Button>
           ) : (
@@ -58,7 +60,7 @@ export function VerifyEmailPage() {
                 <Label htmlFor="token">Verification token</Label>
                 <Input id="token" value={token} onChange={(event) => setToken(event.target.value)} placeholder="Paste token" />
               </div>
-              <Button className="w-full" onClick={() => void submit()} disabled={busy}>
+              <Button variant="aurora" className="w-full" onClick={() => void submit()} disabled={busy}>
                 {busy ? 'Verifying…' : 'Verify email'}
               </Button>
               <button

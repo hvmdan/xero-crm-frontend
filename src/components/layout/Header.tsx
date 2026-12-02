@@ -66,14 +66,20 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   };
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card/80 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/70 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border/60 bg-card/90 px-4 lg:px-6">
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={onOpenMenu} aria-label="Open navigation">
         <Menu className="h-5 w-5" />
       </Button>
 
       <div className="min-w-0">
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">CRM</p>
-        <h1 className="truncate text-base font-semibold tracking-tight">{title}</h1>
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-aurora-emerald opacity-75" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-aurora-emerald" />
+          </span>
+          CRM Console
+        </p>
+        <h1 className="truncate font-display text-base font-semibold tracking-tight">{title}</h1>
       </div>
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -83,11 +89,11 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
             setQuery('');
             setSearchOpen(true);
           }}
-          className="hidden h-9 w-56 justify-start gap-2 text-muted-foreground sm:flex"
+          className="hidden h-9 w-56 justify-start gap-2 rounded-lg text-muted-foreground sm:flex"
         >
           <Search className="h-4 w-4" />
           <span className="truncate text-sm">Search modules…</span>
-          <kbd className="ml-auto rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium">⌘K</kbd>
+          <kbd className="ml-auto rounded border border-border/80 bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium">⌘K</kbd>
         </Button>
         <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setSearchOpen(true)} aria-label="Search modules">
           <Search className="h-[18px] w-[18px]" />
@@ -99,7 +105,7 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           <button type="button" onClick={() => navigate('/notifications')}>
             <Bell className="h-[18px] w-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[linear-gradient(135deg,hsl(var(--aurora-iris)),hsl(var(--aurora-cyan)))] px-1 text-[10px] font-semibold text-white shadow-glow-sm">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -111,10 +117,10 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
             <button
               type="button"
               className={cn(
-                'flex items-center gap-2 rounded-md p-1 pr-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'flex items-center gap-2 rounded-lg p-1 pr-2 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               )}
             >
-              <Avatar className="h-8 w-8">
+              <Avatar className="h-8 w-8 ring-1 ring-primary/30">
                 <AvatarFallback>{initials(user?.firstName, user?.lastName)}</AvatarFallback>
               </Avatar>
               <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -122,7 +128,7 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <div className="px-2 py-2">
-              <p className="truncate text-sm font-medium">{user ? `${user.firstName} ${user.lastName}` : 'Account'}</p>
+              <p className="truncate text-sm font-semibold">{user ? `${user.firstName} ${user.lastName}` : 'Account'}</p>
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
             <DropdownMenuSeparator />
@@ -141,8 +147,8 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
       </div>
 
       <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <DialogContent className="top-[28%] max-w-xl translate-y-0 p-0">
-          <DialogHeader className="border-b border-border px-5 py-4">
+        <DialogContent className="top-[24%] max-w-xl translate-y-0 p-0">
+          <DialogHeader className="border-b border-border/60 px-5 py-4">
             <DialogTitle>Search modules</DialogTitle>
             <DialogDescription>Type a module name and press Enter to open it.</DialogDescription>
           </DialogHeader>
@@ -173,7 +179,7 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
                       navigate(item.path);
                       setSearchOpen(false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-accent"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent/70"
                   >
                     <Icon className="h-4 w-4 text-muted-foreground" />
                     {item.label}

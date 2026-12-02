@@ -19,10 +19,13 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <Card className={cn('overflow-hidden', className)}>
+    <Card className={cn('overflow-hidden animate-fade-up', className)}>
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 border-b border-border/60 pb-4">
         <div className="min-w-0">
-          <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <span className="h-3.5 w-1 rounded-full bg-[linear-gradient(180deg,hsl(var(--aurora-iris)),hsl(var(--aurora-cyan)))]" />
+            {title}
+          </CardTitle>
           {description && <CardDescription className="mt-1 text-xs">{description}</CardDescription>}
         </div>
         {action}
@@ -35,7 +38,7 @@ export function Panel({
 export function EmptyState({ message, compact = false }: { message: string; compact?: boolean }) {
   return (
     <div className={cn('flex flex-col items-center justify-center text-center', compact ? 'py-8' : 'py-14')}>
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-border/70 bg-muted/50 text-muted-foreground">
         <Inbox className="h-4 w-4" />
       </div>
       <p className="max-w-xs text-sm text-muted-foreground">{message}</p>

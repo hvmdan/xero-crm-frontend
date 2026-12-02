@@ -32,6 +32,7 @@ import {
 } from '@/components/dashboard/DashboardCharts';
 import { RecentActivity } from '@/components/dashboard/RecentActivity';
 import { TasksOverview } from '@/components/dashboard/TasksOverview';
+import { LottieOrb } from '@/components/fx/LottieOrb';
 
 export function DashboardPage() {
   const { hasPermission } = useAuth();
@@ -121,6 +122,8 @@ export function DashboardPage() {
     {
       label: 'Total leads',
       value: leadStats ? formatCompact(leadStats.totalLeads) : '—',
+      numeric: leadStats?.totalLeads,
+      format: formatCompact,
       hint: leadStats ? `${formatPercent(leadStats.conversionRate)} conversion rate` : undefined,
       icon: Target,
       tone: 'primary' as const,
@@ -128,6 +131,8 @@ export function DashboardPage() {
     {
       label: 'Total customers',
       value: canCustomers ? formatCompact(customerCount) : '—',
+      numeric: canCustomers ? customerCount : undefined,
+      format: formatCompact,
       hint: canCustomers ? 'Across all records' : 'Requires customers:read',
       icon: Building2,
       tone: 'indigo' as const,
@@ -135,6 +140,8 @@ export function DashboardPage() {
     {
       label: 'Active deals',
       value: sales ? formatCompact(sales.openDeals) : '—',
+      numeric: sales?.openDeals,
+      format: formatCompact,
       hint: sales ? `${formatPercent(sales.winRate)} win rate` : undefined,
       icon: TrendingUp,
       tone: 'emerald' as const,
@@ -142,13 +149,18 @@ export function DashboardPage() {
     {
       label: 'Total revenue',
       value: sales ? formatCurrency(sales.revenue) : '—',
+      numeric: sales?.revenue,
+      format: formatCurrency,
+      spark: revenue.length > 1 ? revenue.map((point) => point.revenue) : undefined,
       hint: sales ? `${sales.wonDeals} deals won` : undefined,
       icon: CircleDollarSign,
-      tone: 'emerald' as const,
+      tone: 'cyan' as const,
     },
     {
       label: 'Pending tasks',
       value: canTasks ? formatCompact(pendingCount) : '—',
+      numeric: canTasks ? pendingCount : undefined,
+      format: formatCompact,
       hint: canTasks ? `${overdueCount} overdue` : 'Requires tasks:read',
       icon: ListChecks,
       tone: 'amber' as const,
@@ -157,20 +169,32 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Dashboard</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Live performance across leads, deals and revenue.
-          </p>
+      <section className="glass animate-fade-up relative overflow-hidden rounded-2xl p-6 lg:p-8">
+        <div className="bg-aurora-mesh pointer-events-none absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-12 -top-28 h-72 w-72 opacity-80">
+          <LottieOrb className="h-full w-full" />
         </div>
-        <DateRangeFilter
-          value={rangeKey}
-          custom={custom}
-          onChange={setRangeKey}
-          onCustomChange={setCustom}
-        />
-      </div>
+        <div className="relative z-[1] flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <span className="chip">
+              <span className="bg-aurora-emerald h-1.5 w-1.5 rounded-full shadow-[0_0_8px_2px_hsl(var(--aurora-emerald)/0.6)]" />
+              Live · Ops Console
+            </span>
+            <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight lg:text-[2rem]">
+              Revenue <span className="aurora-text">command center</span>
+            </h2>
+            <p className="text-balance mt-2 max-w-xl text-sm text-muted-foreground">
+              Live performance across leads, deals and revenue — streamed straight from your workspace.
+            </p>
+          </div>
+          <DateRangeFilter
+            value={rangeKey}
+            custom={custom}
+            onChange={setRangeKey}
+            onCustomChange={setCustom}
+          />
+        </div>
+      </section>
 
       {!canAnalytics && (
         <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-amber-700 dark:text-amber-400">
@@ -191,7 +215,7 @@ export function DashboardPage() {
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {loading && statCards.every((card) => card.value === '—')
           ? Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-[126px] rounded-lg" />)
-          : statCards.map((card) => <StatCard key={card.label} {...card} />)}
+          : statCards.map((card, index) => <StatCard key={card.label} index={index} {...card} />)}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
